@@ -1,7 +1,9 @@
 import io
+import os
 import numpy as np
 import pandas as pd
 import pytest
+from pypdf import PdfReader
 from unittest.mock import patch
 from fastapi.testclient import TestClient
 
@@ -118,6 +120,16 @@ def test_cors_blocks_unlisted_origin_and_disables_credentials():
     assert response.headers.get("access-control-allow-credentials") != "true"
 
 
+def test_cors_allows_vercel_preview_origin():
+    preview_origin = "https://risk-agent-pr-42.vercel.app"
+    response = client.options(
+        "/api/v1/market/tickers",
+        headers={"Origin": preview_origin, "Access-Control-Request-Method": "GET"},
+    )
+    assert response.headers.get("access-control-allow-origin") == preview_origin
+    assert response.headers.get("access-control-allow-credentials") != "true"
+
+
 def test_pdf_generator_dynamic_red_zone_and_synthetic_warning():
     sample = {
         "ticker": "BTC-USD",
@@ -140,6 +152,23 @@ def test_pdf_generator_dynamic_red_zone_and_synthetic_warning():
     pdf_bytes = PDFReportGenerator.generate_risk_report(sample)
     assert pdf_bytes.startswith(b"%PDF")
     assert len(pdf_bytes) > 1000
+
+    reader = PdfReader(io.BytesIO(pdf_bytes))
+    extracted_text = "\n".join(page.extract_text() or "" for page in reader.pages)
+    assert "RED ZONE" in extracted_text
+    assert "synthetic fallback" in extracted_text
+    assert "GAGAL" in extracted_text
+    assert "Ekspektasi 1.00%" in extracted_text
+
+
+def test_synthetic_fallback_prices_strictly_positive():
+    with patch("app.services.risk_engine.yf.download", side_effect=RuntimeError("offline")), \
+         patch("app.services.risk_engine.os.path.exists", return_value=False):
+        risk_service._market_cache.clear()
+        df, source = risk_service.fetch_market_data_with_source(["AAPL"], period="1y")
+    assert source == "synthetic_fallback"
+    assert (df["AAPL"] > 0).all()
+    assert np.isfinite(np.log(df["AAPL"] / df["AAPL"].shift(1)).dropna()).all()
 
 
 def test_crypto_vs_equity_annualization():

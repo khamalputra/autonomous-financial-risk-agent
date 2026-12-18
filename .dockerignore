@@ -1,0 +1,14 @@
+.git
+.gitignore
+.unslop-anything
+.pytest_cache
+__pycache__
+*.pyc
+*.pyo
+*.docx
+notebooks/
+reports/
+cache/
+tests/
+slidedeck.txt
+README.md

@@ -246,12 +246,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const varUsd = '$' + (data.daily_var_usd || 0).toLocaleString('en-US');
         const esUsd = '$' + (data.daily_es_usd || 0).toLocaleString('en-US');
         const confPct = ((data.confidence_level || 0.95) * 100).toFixed(0);
+        const tailPct = (100 - parseInt(confPct, 10)).toString();
 
         if (interpVolText) {
             interpVolText.textContent = `Aset ${data.ticker} diproyeksikan mengalami volatility harga tahunan sebesar ${volPct}%. Ini mengindikasikan ${volPct > 35 ? 'volatility pasar yang tinggi' : 'pergerakan harga yang moderat/stabil'}.`;
         }
         if (interpVarText) {
-            interpVarText.textContent = `Dengan modal $${(data.portfolio_value || 1000000).toLocaleString('en-US')}, terdapat keyakinan ${confPct}% bahwa kerugian 1 hari Anda tidak akan melebihi ${varUsd}. Pada kondisi krisis ekstrem (5% terburuk), rata-rata tail loss mencapai ${esUsd}.`;
+            interpVarText.textContent = `Dengan modal $${(data.portfolio_value || 1000000).toLocaleString('en-US')}, terdapat keyakinan ${confPct}% bahwa kerugian 1 hari Anda tidak akan melebihi ${varUsd}. Pada kondisi krisis ekstrem (${tailPct}% terburuk), rata-rata tail loss mencapai ${esUsd}.`;
         }
         if (interpBaselText) {
             const pVal = data.kupiec_p_value !== undefined ? data.kupiec_p_value : 0.85;
@@ -1094,6 +1095,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const varUsd = '$' + (data.daily_var_usd || 0).toLocaleString('en-US');
         const esUsd = '$' + (data.daily_es_usd || 0).toLocaleString('en-US');
         const confPct = ((data.confidence_level || 0.95) * 100).toFixed(0);
+        const tailPct = (100 - parseInt(confPct, 10)).toString();
 
         let title = '';
         let bodyText = '';
@@ -1112,13 +1114,13 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (metric === 'var') {
             title = 'Value-at-Risk (VaR 1 Hari)';
             bodyText = `Estimasi kerugian harian maksimum dalam kondisi pasar normal pada confidence level ${confPct}%. Nilai ini mendefinisikan batas kerugian yang diperkirakan tidak akan terlampaui.`;
-            insight = `Dengan modal $${(data.portfolio_value || 1000000).toLocaleString('en-US')}, terdapat keyakinan ${confPct}% bahwa kerugian 1 hari Anda tidak akan melebihi ${varUsd}. Pada kondisi krisis ekstrem (5% terburuk), rata-rata tail loss mencapai ${esUsd}.`;
+            insight = `Dengan modal $${(data.portfolio_value || 1000000).toLocaleString('en-US')}, terdapat keyakinan ${confPct}% bahwa kerugian 1 hari Anda tidak akan melebihi ${varUsd}. Pada kondisi krisis ekstrem (${tailPct}% terburuk), rata-rata tail loss mencapai ${esUsd}.`;
             iconClass = 'fa-shield-halved';
             borderClass = 'alert-border';
             iconColorClass = 'text-danger';
         } else if (metric === 'es') {
             title = 'Expected Shortfall (ES / CVaR)';
-            bodyText = `Rata-rata kerugian yang diperkirakan pada skenario krisis ekor distribusi ekstrem (tail crisis) yang melampaui batas VaR ${confPct}% (rata-rata dari 5% return terburuk). Berbeda dengan VaR, ES adalah ukuran risiko koheren yang memperhitungkan tingkat keparahan tail loss.`;
+            bodyText = `Rata-rata kerugian yang diperkirakan pada skenario krisis ekor distribusi ekstrem (tail crisis) yang melampaui batas VaR ${confPct}% (rata-rata dari ${tailPct}% return terburuk). Berbeda dengan VaR, ES adalah ukuran risiko koheren yang memperhitungkan tingkat keparahan tail loss.`;
             insight = `Jika guncangan pasar melampaui batas VaR Anda (${varUsd}), estimasi rata-rata kerugian Anda pada kondisi ekstrem tersebut adalah ${esUsd} (${data.daily_es_pct}% dari portfolio Anda).`;
             iconClass = 'fa-triangle-exclamation';
             borderClass = 'alert-border';

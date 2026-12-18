@@ -157,7 +157,7 @@ class PDFReportGenerator:
 
         obs_status = "LULUS" if total_obs >= 250 else "PERINGATAN (<250)"
         rate_status = "LULUS" if p_val > 0.05 else ("PERINGATAN" if p_val > 0.01 else "GAGAL")
-        lr_status = "LULUS" if lr_stat < 3.841 else "GAGAL"
+        lr_status = "LULUS" if lr_stat < 3.841 else ("PERINGATAN" if lr_stat < 6.635 else "GAGAL")
         zone_label_title = basel_zone.title()
         p_status = f"{rate_status} ({zone_label_title} Zone)"
 

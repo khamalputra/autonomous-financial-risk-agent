@@ -80,7 +80,8 @@ class RiskEngineService:
         if tickers is None:
             tickers = settings.SUPPORTED_TICKERS
 
-        cache_key = "_".join(sorted(tickers)) if isinstance(tickers, list) else str(tickers)
+        tickers_key = "_".join(sorted(tickers)) if isinstance(tickers, list) else str(tickers)
+        cache_key = f"{tickers_key}_{period}"
         now = time.monotonic()
         with self._cache_lock:
             cached = self._market_cache.get(cache_key)
@@ -100,24 +101,24 @@ class RiskEngineService:
             else:
                 data = df['Close'].dropna(how='all')
             if not data.empty:
-                data.to_csv(cache_file)
                 with self._cache_lock:
+                    data.to_csv(cache_file)
                     self._market_cache[cache_key] = {"ts": now, "data": data.copy(), "source": "live_market"}
                 return data, "live_market"
         except Exception as exc:
             logger.warning("yfinance market download failed for %s: %s", cache_key, exc)
 
-        if os.path.exists(cache_file):
-            data = pd.read_csv(cache_file, index_col=0, parse_dates=True)
-            with self._cache_lock:
+        with self._cache_lock:
+            if os.path.exists(cache_file):
+                data = pd.read_csv(cache_file, index_col=0, parse_dates=True)
                 self._market_cache[cache_key] = {"ts": now, "data": data.copy(), "source": "csv_cache"}
-            return data, "csv_cache"
+                return data, "csv_cache"
 
         logger.error("Both live market fetch and CSV cache failed for %s; using synthetic fallback.", cache_key)
         dates = pd.date_range(end=datetime.today(), periods=750, freq='B')
         fallback_df = pd.DataFrame(index=dates)
         for t in (tickers if isinstance(tickers, list) else [tickers]):
-            fallback_df[t] = 150.0 * (1 + np.random.randn(750).cumsum() * 0.01)
+            fallback_df[t] = 150.0 * np.exp(np.cumsum(np.random.normal(0.0, 0.01, size=750)))
         return fallback_df, "synthetic_fallback"
 
     def fetch_market_data(self, tickers=None, period="3y"):
