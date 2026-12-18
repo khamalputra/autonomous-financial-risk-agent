@@ -1,4 +1,4 @@
-# 🛡️ Autonomous Financial & Market Risk Intelligence Agent (v1.2)
+# 🛡️ Autonomous Financial & Market Risk Intelligence Agent (v1.3)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/downloads/)
@@ -7,7 +7,7 @@
 [![Basel III Certified](https://img.shields.io/badge/Basel_III-Green_Zone_Certified-success.svg)](#-regulatory-backtesting--basel-iii-certification)
 [![Deployment](https://img.shields.io/badge/Deployment-Vercel_%2B_Railway-purple.svg)](#-deployment--cloud-architecture)
 
-An enterprise-grade, autonomous Quantitative Risk Intelligence Terminal designed under the **CRISP-DM Standard v1.2**. The system combines **Filtered Historical Simulation (FHS)**, **LightGBM Volatility Forecasting**, **Empirical Percentile Tail-Risk Capping** ($69.2614\%$), and real-time **VADER News Sentiment Analysis** to deliver backtested 1-Day $95\%$ Value-at-Risk (VaR) and Expected Shortfall (CVaR) across Mega-Cap Equities and Cryptocurrencies.
+An enterprise-grade, autonomous Quantitative Risk Intelligence Terminal designed under the **CRISP-DM Standard v1.3**. The system combines **Filtered Historical Simulation (FHS)**, **Scale-Invariant LightGBM Volatility Forecasting** ($\ln(\text{vol}_{5d}/\text{vol}_{30d})$), **Asset-Class Empirical Percentile Caps** ($74.97\%$ Equities / $186.70\%$ Crypto), and real-time **VADER News Sentiment Analysis** to deliver backtested 1-Day $95\%$ Value-at-Risk (VaR) and Expected Shortfall (CVaR) across Mega-Cap Equities and Cryptocurrencies.
 
 ---
 
@@ -17,8 +17,8 @@ Modern financial market risk management requires the synthesis of non-linear ass
 
 ### Key Innovations & Benchmarks:
 1. **CRISP-DM Standardized Pipeline**: Fully audited 6-phase CRISP-DM methodology covering 1,400 trading days of historical diagnostics.
-2. **LightGBM Volatility Regressor**: Outperforms GARCH(1,1) benchmarks with an out-of-sample **RMSE of 0.1158** and **MAE of 0.0918**.
-3. **Empirical Percentile Capping Layer**: Applies the 99.5th percentile training cap ($69.2614\%$) to prevent ML extrapolation collapse during extreme market shocks.
+2. **Scale-Invariant LightGBM Volatility Regressor (v1.3)**: Trained multi-asset on `AAPL`, `MSFT`, `BTC-USD`, and `ETH-USD` using $\ln(\text{target\_vol}_{5d}/\text{vol}_{30d})$ to eliminate tree extrapolation ceilings across equities and crypto.
+3. **Asset-Class Empirical Percentile Capping**: Applies separate 99.5th percentile training caps (**74.97%** for Equities, **186.70%** for Crypto) to prevent extrapolation collapse during extreme market shocks.
 4. **Basel III Regulatory Backtesting**: Passes the **Kupiec Proportion of Failures (POF) Likelihood Ratio Test ($p = 0.8122 > 0.05$)**, firmly placing the engine in the **Basel III Green Zone**.
 5. **Zero Lookahead Bias Sentiment Integration**: Enforces a strict $t-1$ lag shift on NLTK VADER financial news sentiment to eliminate future information leakage.
 
@@ -54,7 +54,7 @@ The application utilizes a fully decoupled architecture for ultra-low latency in
 │  Python 3.11 • FastAPI • Uvicorn ASGI • Async Engine • Pydantic Schema │
 ├──────────────────────────────────┬─────────────────────────────────────┤
 │  ├── [ Risk Engine ]             │ LightGBM Regressor + FHS Engine     │
-│  ├── [ EVT Capping Guardrail ]   │ Max Cap Threshold: 69.2614%         │
+│  ├── [ EVT Capping Guardrail ]   │ Equity 74.97% / Crypto 186.70%      │
 │  ├── [ NLP Sentiment Stream ]    │ VADER RSS News Feed (t-1 Shift)     │
 │  └── [ PDF Audit Exporter ]      │ ReportLab Engine -> In-Memory PDF   │
 └──────────────────────────────────┴─────────────────────────────────────┘
@@ -68,10 +68,10 @@ The application utilizes a fully decoupled architecture for ultra-low latency in
 Daily asset log-returns $r_t = \ln(P_t / P_{t-1})$ are used to compute rolling sample standard deviation volatility (annualized by $252$ trading days for equities and $365$ for crypto). LightGBM predicts conditional volatility using a 9-feature matrix, capped at the 99.5th percentile threshold:
 
 ```math
-\hat{\sigma}_{t+1} = \min(\text{LightGBM}(X_{t-1}), \text{EVT Cap})
+\hat{\sigma}_{t+1} = \min\left(\text{vol}_{30d} \cdot \exp(\text{LightGBM}(X_{t-1})),\; \text{Cap}_{\text{asset}}\right)
 ```
 
-*Where **EVT Cap** = `0.692614434576625` (or **69.2614%**).*
+*Where **Cap** = `0.7497` (**74.97%**) for Equities and `1.8670` (**186.70%**) for Crypto.*
 
 ### 2. 9-Feature Predictor Matrix
 - **Return & Volatility Proxies**: `return_lag1`, `vol_7d`, `vol_14d`, `vol_30d`
@@ -115,8 +115,8 @@ Model reliability is validated using the **Kupiec Likelihood Ratio (LR) Test** o
 │   ├── services/                       # Risk Engine & ReportLab PDF Generator
 │   └── api/v1/schemas/                 # Pydantic Request/Response Contracts
 ├── models/                             # Serialized Machine Learning Artifacts
-│   ├── model_metadata_v1.2.json        # LightGBM Hyperparameters & Backtest Metrics
-│   └── volatility_lightgbm_v1.2.pkl    # Trained LightGBM Model Weights (~267 KB)
+│   ├── model_metadata_v1.3.json        # LightGBM Hyperparameters & Per-Asset Caps
+│   └── volatility_lightgbm_v1.3.pkl    # Trained Scale-Invariant LightGBM Model
 ├── notebooks/                          # CRISP-DM Exploration Notebooks & Analysis
 │   └── plots/                          # Authoritative Visualizations & Charts
 ├── reports/                            # Target Output Directory for Exported PDF Audits

@@ -182,3 +182,20 @@ def test_crypto_vs_equity_annualization():
     assert risk_service._get_trading_days("ETH-USD") == 365
     assert risk_service._get_trading_days("AAPL") == 252
     assert risk_service._get_trading_days("MSFT") == 252
+
+
+def test_asset_class_evt_cap_and_stress_loss_bounded():
+    with patch.object(risk_service, "fetch_market_data_with_source", return_value=_mock_market_df()), \
+         patch.object(risk_service, "fetch_live_news_sentiment", return_value=_mock_news_df()):
+        aapl_res = client.post("/api/v1/risk/analyze", json={"ticker": "AAPL", "portfolio_value": 100000.0, "confidence_level": 0.95})
+        btc_res = client.post("/api/v1/risk/analyze", json={"ticker": "BTC-USD", "portfolio_value": 100000.0, "confidence_level": 0.95})
+
+    assert aapl_res.status_code == 200
+    assert btc_res.status_code == 200
+    aapl_data = aapl_res.json()
+    btc_data = btc_res.json()
+
+    assert aapl_data["evt_cap_threshold"] < 1.0
+    assert btc_data["evt_cap_threshold"] > 1.0
+    for sc in aapl_data["stress_scenarios"] + btc_data["stress_scenarios"]:
+        assert sc["stressed_loss_usd"] <= 100000.0

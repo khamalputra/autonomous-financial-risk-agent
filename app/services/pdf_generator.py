@@ -207,7 +207,7 @@ class PDFReportGenerator:
         elements.append(Spacer(1, 10))
         elements.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor('#E2E8F0'), spaceAfter=10))
         
-        footer_text = Paragraph("Autonomous Financial Risk Intelligence Agent v1.2 • Dokumen Regulasi Rahasia &amp; Eksklusif", subtitle_style)
+        footer_text = Paragraph(f"Autonomous Financial Risk Intelligence Agent v{settings.VERSION} • Dokumen Regulasi Rahasia &amp; Eksklusif", subtitle_style)
         elements.append(footer_text)
 
         doc.build(elements)

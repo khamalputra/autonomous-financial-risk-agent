@@ -332,7 +332,10 @@ class RiskEngineService:
             
             pred_annual_capped = float(self._predict_volatility_series(shock_feat, cap)[0])
             
-            stressed_loss_pct = float(abs(sc['return_shock'])) * (pred_annual_capped / max(latest_pred_vol_annual, 0.05))
+            stressed_loss_pct = min(
+                float(abs(sc['return_shock'])) * (pred_annual_capped / max(latest_pred_vol_annual, 0.05)),
+                1.0,
+            )
             stressed_loss_usd = float(stressed_loss_pct * portfolio_value)
             
             results.append({
