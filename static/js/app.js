@@ -550,7 +550,33 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (cachedRiskData) {
+            updateChartSubtitle(cachedRiskData, tabName);
             renderChart(cachedRiskData, tabName);
+        }
+    }
+
+    function formatIndoDate(isoDate) {
+        if (!isoDate) return '--';
+        const parts = isoDate.split('-');
+        if (parts.length !== 3) return isoDate;
+        const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+        const mIdx = parseInt(parts[1], 10) - 1;
+        return `${parseInt(parts[2], 10)} ${months[mIdx] || parts[1]} ${parts[0]}`;
+    }
+
+    function updateChartSubtitle(data, tabName) {
+        const subEl = document.getElementById('chartSubTitle');
+        if (!subEl || !data || !data.time_series || !data.time_series.dates.length) return;
+        const lastDate = data.time_series.dates[data.time_series.dates.length - 1];
+        const formattedLast = formatIndoDate(lastDate);
+        const marketTz = String(data.ticker || '').endsWith('-USD') ? 'UTC' : 'UTC/US Market';
+
+        if (tabName === 'forecast') {
+            subEl.textContent = `Data pasar per ${formattedLast} (${marketTz}) • Titik terakhir memproyeksikan 5 hari ke depan (T+1..T+5).`;
+        } else if (tabName === 'var') {
+            subEl.textContent = `Data pasar per ${formattedLast} (${marketTz}) • Backtest FHS VaR out-of-sample terhadap return aktual.`;
+        } else {
+            subEl.textContent = `Data pasar per ${formattedLast} (${marketTz}) • Sebaran log-return harian aset ${data.ticker}.`;
         }
     }
 
@@ -562,17 +588,26 @@ document.addEventListener('DOMContentLoaded', () => {
             currentChart.destroy();
         }
 
+        updateChartSubtitle(data, tab);
         const dates = data.time_series.dates;
 
         if (tab === 'forecast') {
+            const forecastLabels = [...dates, 'T+1..T+5'];
+            const lastPred = data.time_series.predicted_volatility[dates.length - 1];
+            const forwardBridge = [
+                ...Array(Math.max(0, dates.length - 1)).fill(null),
+                lastPred,
+                lastPred
+            ];
+
             currentChart = new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels: dates,
+                    labels: forecastLabels,
                     datasets: [
                         {
-                            label: 'Realized Volatility (30 Hari)',
-                            data: data.time_series.realized_volatility,
+                            label: 'Realized Volatility (5 Hari)',
+                            data: [...data.time_series.realized_volatility, null],
                             borderColor: '#8B5CF6',
                             backgroundColor: '#8B5CF6',
                             borderWidth: 2,
@@ -586,7 +621,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         },
                         {
                             label: 'Prediksi Volatility LightGBM',
-                            data: data.time_series.predicted_volatility,
+                            data: [...data.time_series.predicted_volatility, null],
                             borderColor: '#C4B5FD',
                             backgroundColor: '#C4B5FD',
                             borderWidth: 2,
@@ -599,8 +634,22 @@ document.addEventListener('DOMContentLoaded', () => {
                             tension: 0.1
                         },
                         {
+                            label: 'T+1..T+5 (Forecast 5 Hari)',
+                            data: forwardBridge,
+                            borderColor: '#059669',
+                            backgroundColor: '#059669',
+                            borderWidth: 2.5,
+                            borderDash: [5, 5],
+                            pointRadius: (ctx) => (ctx.dataIndex === dates.length ? 6 : 0),
+                            pointHoverRadius: 8,
+                            pointBackgroundColor: '#059669',
+                            pointBorderColor: '#FFFFFF',
+                            pointBorderWidth: 2,
+                            fill: false
+                        },
+                        {
                             label: `Batas EVT Cap (${(data.evt_cap_threshold * 100).toFixed(2)}%)`,
-                            data: Array(dates.length).fill(data.evt_cap_threshold),
+                            data: Array(forecastLabels.length).fill(data.evt_cap_threshold),
                             borderColor: '#F59E0B',
                             backgroundColor: '#F59E0B',
                             borderWidth: 1.5,
@@ -821,11 +870,14 @@ document.addEventListener('DOMContentLoaded', () => {
                             if (!tooltipItems || !tooltipItems.length) return '';
                             const rawLabel = tooltipItems[0].label;
                             if (!rawLabel) return '';
+                            if (rawLabel === 'T+1..T+5') {
+                                return 'Horizon: T+1..T+5 (Forecast 5 Hari)';
+                            }
                             const parts = rawLabel.split('-');
                             if (parts.length === 3) {
                                 const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
                                 const mIdx = parseInt(parts[1], 10) - 1;
-                                return `📅 Tanggal: ${parts[2]} ${months[mIdx] || parts[1]} ${parts[0]}`;
+                                return `Tanggal: ${parts[2]} ${months[mIdx] || parts[1]} ${parts[0]}`;
                             }
                             return rawLabel;
                         },

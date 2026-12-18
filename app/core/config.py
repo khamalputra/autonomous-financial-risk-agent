@@ -13,11 +13,13 @@ class Settings(BaseSettings):
     MODEL_DIR: str = os.path.join(BASE_DIR, "models")
     
     # Model artifact filenames
-    MODEL_PKL_PATH: str = os.path.join(MODEL_DIR, "volatility_lightgbm_v1.2.pkl")
-    MODEL_META_PATH: str = os.path.join(MODEL_DIR, "model_metadata_v1.2.json")
+    MODEL_PKL_PATH: str = os.path.join(MODEL_DIR, "volatility_lightgbm_v1.3.pkl")
+    MODEL_META_PATH: str = os.path.join(MODEL_DIR, "model_metadata_v1.3.json")
     
     # Default Risk Engine Settings
-    DEFAULT_EVT_CAP: float = 0.6926
+    DEFAULT_EVT_CAP: float = 0.7497
+    DEFAULT_EVT_CAP_EQUITY: float = 0.7497
+    DEFAULT_EVT_CAP_CRYPTO: float = 1.8670
     SUPPORTED_TICKERS: List[str] = ["AAPL", "MSFT", "BTC-USD", "ETH-USD"]
     DEFAULT_CONFIDENCE: float = 0.95
     CACHE_TTL_SECONDS: int = 300

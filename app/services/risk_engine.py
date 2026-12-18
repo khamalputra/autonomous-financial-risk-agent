@@ -35,7 +35,10 @@ class RiskEngineService:
             self.sia = SentimentIntensityAnalyzer()
         self.model = None
         self.metadata = None
+        self.target_type = "absolute"
         self.evt_cap_threshold = settings.DEFAULT_EVT_CAP
+        self.evt_cap_equity = settings.DEFAULT_EVT_CAP_EQUITY
+        self.evt_cap_crypto = settings.DEFAULT_EVT_CAP_CRYPTO
         self.feature_cols = ['return_lag1', 'vol_7d', 'vol_14d', 'vol_30d', 'rsi_14', 'macd', 'real_sent_compound', 'real_neg_ratio', 'real_sent_vol_inter']
         self._cache_lock = threading.Lock()
         self._market_cache = {}
@@ -47,15 +50,40 @@ class RiskEngineService:
         """Returns 365 annualization days for 24/7 crypto assets, 252 for equities."""
         return 365 if str(ticker).upper().endswith("-USD") else 252
 
+    def _get_evt_cap(self, ticker: str) -> float:
+        """Returns asset-class 99.5th percentile cap (crypto vs equity)."""
+        return self.evt_cap_crypto if str(ticker).upper().endswith("-USD") else self.evt_cap_equity
+
     def _load_model_artifacts(self):
-        """Loads serialized LightGBM model and JSON metadata."""
-        if os.path.exists(settings.MODEL_PKL_PATH):
-            self.model = joblib.load(settings.MODEL_PKL_PATH)
-        if os.path.exists(settings.MODEL_META_PATH):
-            with open(settings.MODEL_META_PATH, 'r') as f:
+        """Loads serialized LightGBM model and JSON metadata (prefers v1.3, falls back to v1.2)."""
+        pkl_path = settings.MODEL_PKL_PATH
+        meta_path = settings.MODEL_META_PATH
+        if not os.path.exists(pkl_path):
+            pkl_path = os.path.join(settings.MODEL_DIR, "volatility_lightgbm_v1.2.pkl")
+        if not os.path.exists(meta_path):
+            meta_path = os.path.join(settings.MODEL_DIR, "model_metadata_v1.2.json")
+
+        if os.path.exists(pkl_path):
+            self.model = joblib.load(pkl_path)
+        if os.path.exists(meta_path):
+            with open(meta_path, 'r', encoding='utf-8') as f:
                 self.metadata = json.load(f)
+                self.target_type = self.metadata.get("target_type", "absolute")
                 self.evt_cap_threshold = self.metadata.get("evt_cap_threshold", settings.DEFAULT_EVT_CAP)
+                self.evt_cap_equity = self.metadata.get("evt_cap_equity", self.evt_cap_threshold)
+                self.evt_cap_crypto = self.metadata.get("evt_cap_crypto", settings.DEFAULT_EVT_CAP_CRYPTO)
                 self.feature_cols = self.metadata.get("features", self.feature_cols)
+
+    def _predict_volatility_series(self, X: pd.DataFrame, asset_cap: float) -> np.ndarray:
+        """Predicts annualized volatility from either scale-invariant log_vol_ratio or legacy absolute model."""
+        if self.model is None:
+            raw_preds = X['vol_30d'].values
+        elif self.target_type == "log_vol_ratio":
+            log_ratio_pred = np.clip(self.model.predict(X), -3.0, 3.0)
+            raw_preds = X['vol_30d'].values * np.exp(log_ratio_pred)
+        else:
+            raw_preds = self.model.predict(X)
+        return np.minimum(raw_preds, asset_cap)
 
     def get_feature_importance(self):
         """Extracts dynamic gain importance scores directly from the trained LightGBM model."""
@@ -253,30 +281,31 @@ class RiskEngineService:
         df_feat_clean = df_feat.dropna(subset=self.feature_cols)
         return log_returns, df_feat_clean
 
-    def compute_stress_scenarios(self, base_features_df, latest_pred_vol_annual, portfolio_value):
+    def compute_stress_scenarios(self, base_features_df, latest_pred_vol_annual, portfolio_value, asset_cap=None):
         """
-        Computes model-driven stress test scenarios by injecting hypothetical market shocks into LightGBM features (Fix #4).
+        Computes model-driven stress test scenarios by injecting hypothetical market shocks into LightGBM features.
         """
+        cap = asset_cap if asset_cap is not None else self.evt_cap_threshold
         if self.model is None or base_features_df.empty:
             return [
                 {
                     "scenario_name": "Krisis Likuiditas Lehman 2008",
                     "simulated_return_shock_pct": -10.0,
-                    "stressed_volatility_pct": round(min(latest_pred_vol_annual * 2.2, self.evt_cap_threshold) * 100, 2),
+                    "stressed_volatility_pct": round(min(latest_pred_vol_annual * 2.2, cap) * 100, 2),
                     "stressed_loss_usd": round(portfolio_value * 0.10 * 1.25, 2),
                     "capital_impact": "STRESS TINGGI"
                 },
                 {
                     "scenario_name": "Kepanikan Pasar COVID 2020",
                     "simulated_return_shock_pct": -12.5,
-                    "stressed_volatility_pct": round(min(latest_pred_vol_annual * 2.8, self.evt_cap_threshold) * 100, 2),
+                    "stressed_volatility_pct": round(min(latest_pred_vol_annual * 2.8, cap) * 100, 2),
                     "stressed_loss_usd": round(portfolio_value * 0.125 * 1.25, 2),
                     "capital_impact": "STRESS PARAH"
                 },
                 {
                     "scenario_name": "Deleveraging Likuiditas Crypto",
                     "simulated_return_shock_pct": -20.0,
-                    "stressed_volatility_pct": round(self.evt_cap_threshold * 100, 2),
+                    "stressed_volatility_pct": round(cap * 100, 2),
                     "stressed_loss_usd": round(portfolio_value * 0.20 * 1.25, 2),
                     "capital_impact": "BATAS MAKSIMUM"
                 }
@@ -301,8 +330,7 @@ class RiskEngineService:
             shock_feat['real_neg_ratio'] = 1.0
             shock_feat['real_sent_vol_inter'] = 1.0 * shock_feat['vol_7d']
             
-            raw_pred = float(self.model.predict(shock_feat)[0])
-            pred_annual_capped = float(np.minimum(raw_pred, self.evt_cap_threshold))
+            pred_annual_capped = float(self._predict_volatility_series(shock_feat, cap)[0])
             
             stressed_loss_pct = float(abs(sc['return_shock'])) * (pred_annual_capped / max(latest_pred_vol_annual, 0.05))
             stressed_loss_usd = float(stressed_loss_pct * portfolio_value)
@@ -385,14 +413,8 @@ class RiskEngineService:
         log_returns, df_feat = self.compute_features(prices, target_ticker=ticker, daily_sent_df=df_news)
         
         X = df_feat[self.feature_cols]
-        
-        if self.model is not None:
-            raw_preds = self.model.predict(X)
-        else:
-            raw_preds = df_feat['vol_30d'].values
-            
-        # Empirical 99.5th Percentile Thresholding
-        evt_preds = np.minimum(raw_preds, self.evt_cap_threshold)
+        asset_cap = self._get_evt_cap(ticker)
+        evt_preds = self._predict_volatility_series(X, asset_cap)
         
         trading_days = self._get_trading_days(ticker)
         latest_pred_vol_annual = float(evt_preds[-1])
@@ -464,9 +486,9 @@ class RiskEngineService:
         recent_dates = [d.strftime('%Y-%m-%d') for d in df_feat.index[-120:]]
         recent_returns = [float(r) for r in historical_returns.iloc[-120:].values]
         
-        # Trailing 30-day realized volatility (aligned with sample std & asset annualization)
-        realized_vol_30d = (historical_returns.rolling(30).std() * np.sqrt(trading_days)).ffill().bfill().fillna(0.0)
-        recent_realized_vol = [float(v) for v in realized_vol_30d.iloc[-120:].values]
+        # Trailing 5-day realized volatility (matched to the 5-day forecast horizon)
+        realized_vol_5d = (historical_returns.rolling(5).std() * np.sqrt(trading_days)).ffill().bfill().fillna(0.0)
+        recent_realized_vol = [float(v) for v in realized_vol_5d.iloc[-120:].values]
         
         recent_predicted_vol = [float(v) for v in evt_preds[-120:]]
         recent_var_limits = [float(v) for v in var_series_pct[-120:]]
@@ -474,9 +496,9 @@ class RiskEngineService:
         
         news_list = df_news.to_dict(orient='records') if not df_news.empty else []
         
-        # Compute Multi-Quantile Compliance Matrix (Fix #5) & Stress Testing Scenarios (Fix #4)
+        # Compute Multi-Quantile Compliance Matrix & Stress Testing Scenarios
         compliance_matrix = self.compute_compliance_matrix(historical_returns, standardized_res, daily_vols, window_size=window_size)
-        stress_scenarios = self.compute_stress_scenarios(df_feat, latest_pred_vol_annual, portfolio_value)
+        stress_scenarios = self.compute_stress_scenarios(df_feat, latest_pred_vol_annual, portfolio_value, asset_cap=asset_cap)
         
         return {
             "ticker": ticker,
@@ -488,7 +510,7 @@ class RiskEngineService:
             "daily_var_usd": round(daily_var_usd, 2),
             "daily_es_pct": round(daily_es_pct * 100, 2),
             "daily_es_usd": round(daily_es_usd, 2),
-            "evt_cap_threshold": round(self.evt_cap_threshold, 4),
+            "evt_cap_threshold": round(asset_cap, 4),
             "total_observations": N,
             "var_violations": violations,
             "observed_violation_rate": round(p_observed * 100, 2),
