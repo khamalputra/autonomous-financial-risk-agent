@@ -331,7 +331,7 @@ class RiskEngineService:
         return matrix
 
     def analyze_risk(self, ticker="AAPL", portfolio_value=1000000.0, confidence_level=0.95):
-        """Runs institutional quantitative risk engine pipeline with rolling out-of-sample backtest."""
+        """Executes institutional quantitative risk engine pipeline with rolling out-of-sample backtest."""
         prices = self.fetch_market_data([ticker] if ticker not in settings.SUPPORTED_TICKERS else settings.SUPPORTED_TICKERS, period="3y")
         df_news = self.fetch_live_news_sentiment([ticker])
         

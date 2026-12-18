@@ -12,7 +12,7 @@ router = APIRouter()
 
 @router.post("/risk/analyze", response_model=RiskAnalysisResponse)
 async def analyze_risk(request: RiskAnalysisRequest):
-    """Runs real-time quantitative market risk analysis for a specified asset."""
+    """Executes real-time quantitative market risk analysis for a specified asset."""
     try:
         result = risk_service.analyze_risk(
             ticker=request.ticker,

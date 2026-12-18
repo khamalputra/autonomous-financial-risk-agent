@@ -956,7 +956,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (newWorker) {
                             newWorker.addEventListener('statechange', () => {
                                 if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                                    console.log('[ServiceWorker] New update available, applying seamlessly...');
+                                    console.log('[ServiceWorker] New update available, applying...');
                                 }
                             });
                         }
@@ -964,7 +964,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
                 .catch(err => console.warn('[ServiceWorker] Registration failed:', err));
 
-            // Auto-reload page seamlessly when Service Worker takes control after a Vercel deployment
+            // Auto-reload page smoothly when Service Worker takes control after a Vercel deployment
             let refreshing = false;
             navigator.serviceWorker.addEventListener('controllerchange', () => {
                 if (!refreshing) {
