@@ -293,7 +293,10 @@
                     <div class="chart-card">
                         <div class="chart-card-header">
                             <div class="chart-title-group">
-                                <h2 class="chart-main-title" id="chartMainTitle">Pelacakan Forecast Volatility</h2>
+                                <div style="display: flex; align-items: center; gap: 6px;">
+                                    <h2 class="chart-main-title" id="chartMainTitle">Pelacakan Forecast Volatility</h2>
+                                    <button type="button" class="info-tooltip" id="chartHelpBtn" aria-label="Cara membaca grafik"><i class="fa-solid fa-circle-info"></i></button>
+                                </div>
                                 <p class="chart-sub-title" id="chartSubTitle">Perbandingan prediksi annualized volatility out-of-sample terhadap metrik realisasi empiris</p>
                             </div>
                             <div class="tab-switcher">
@@ -335,25 +338,37 @@
                                     </thead>
                                     <tbody>
                                          <tr>
-                                             <td><strong>Pelanggaran Out-of-Sample</strong></td>
+                                             <td>
+                                                 <strong>Pelanggaran Out-of-Sample</strong>
+                                                 <div class="text-muted" style="font-size: var(--font-size-xs); margin-top: 2px;">Frekuensi kerugian harian melampaui batas VaR</div>
+                                             </td>
                                              <td class="mono" id="tblViolations">-- / --</td>
                                              <td class="mono">Ekspektasi 5.00%</td>
                                              <td><span class="table-tag pass" id="tblViolationTag">LULUS</span></td>
                                          </tr>
                                          <tr>
-                                             <td><strong>Kupiec POF Likelihood Ratio (LR POF)</strong></td>
+                                             <td>
+                                                 <strong>Kupiec POF Likelihood Ratio (LR POF)</strong>
+                                                 <div class="text-muted" style="font-size: var(--font-size-xs); margin-top: 2px;">Uji statistik keakuratan VaR (&lt; 3.841 = Valid)</div>
+                                             </td>
                                              <td class="mono" id="tblLrPof">--</td>
                                              <td class="mono">&lt; 3.841 (&chi;&sup2;, df=1)</td>
                                              <td><span class="table-tag pass">LULUS</span></td>
                                          </tr>
                                          <tr>
-                                             <td><strong>Skor Patton QLIKE Loss</strong></td>
+                                             <td>
+                                                 <strong>Skor Patton QLIKE Loss</strong>
+                                                 <div class="text-muted" style="font-size: var(--font-size-xs); margin-top: 2px;">Tingkat error prediksi volatility (makin kecil makin akurat)</div>
+                                             </td>
                                              <td class="mono">0.5725</td>
                                              <td class="mono">Terminimasi</td>
                                              <td><span class="table-tag info">OPTIMAL</span></td>
                                          </tr>
                                          <tr>
-                                             <td><strong>EVT Extreme Volatility Cap</strong></td>
+                                             <td>
+                                                 <strong>EVT Extreme Volatility Cap</strong>
+                                                 <div class="text-muted" style="font-size: var(--font-size-xs); margin-top: 2px;">Batas pengaman atas prediksi saat pasar ekstrem</div>
+                                             </td>
                                              <td class="mono" id="tblEvtCap">69.26%</td>
                                              <td class="mono">Persentil ke-99.5</td>
                                              <td><span class="table-tag pass">AKTIF</span></td>
@@ -837,7 +852,7 @@
                             <h3 class="box-title"><i class="fa-solid fa-book-open text-accent"></i> <span>Glosarium &amp; Panduan Risiko Pasar</span></h3>
                             <span class="badge-neutral">Panduan Cepat</span>
                         </div>
-                        <p class="section-desc">Penjelasan ringkas 4 konsep utama pada terminal risiko ini tanpa rumus ekonometrika yang rumit.</p>
+                        <p class="section-desc">Penjelasan ringkas 6 konsep utama pada terminal risiko ini tanpa rumus ekonometrika yang rumit.</p>
                         <div class="glossary-grid" style="margin-top: 16px;">
                             <div class="glossary-card">
                                 <div class="glossary-header">
@@ -868,7 +883,23 @@
                                     <div class="glossary-icon text-success"><i class="fa-solid fa-building-columns"></i></div>
                                     <strong>4. Uji Kupiec POF (Basel III)</strong>
                                 </div>
-                                <p><strong>Apa artinya?</strong><br>Uji kelayakan dan akurasi model yang diwajibkan oleh regulator perbankan internasional.<br><br><strong>Analogi:</strong><br>Seperti sertifikat uji laik jalan kendaraan. Masuk ke dalam Green Zone membuktikan bahwa model AI risiko ini akurat dan dapat diandalkan.</p>
+                                <p><strong>Apa artinya?</strong><br>Uji kelayakan dan akurasi model yang diwajibkan oleh regulator perbankan internasional. Meskipun pelanggaran aktual sedikit di atas 5%, model tetap lulus selama p-value &gt; 0.05 (selisihnya masih wajar secara statistik).<br><br><strong>Analogi:</strong><br>Seperti sertifikat uji laik jalan kendaraan. Masuk ke dalam Green Zone membuktikan bahwa model AI risiko ini akurat dan dapat diandalkan.</p>
+                            </div>
+
+                            <div class="glossary-card">
+                                <div class="glossary-header">
+                                    <div class="glossary-icon text-accent"><i class="fa-solid fa-bullseye"></i></div>
+                                    <strong>5. Skor Patton QLIKE Loss</strong>
+                                </div>
+                                <p><strong>Apa artinya?</strong><br>Metrik khusus untuk mengukur seberapa dekat prediksi volatility model AI dengan volatility pasar yang benar-benar terjadi. Semakin kecil nilainya, semakin akurat modelnya.<br><br><strong>Analogi:</strong><br>Seperti skor selisih antara ramalan suhu harian dan suhu asli di luar ruangan; skor kecil berarti ramalan jarang meleset jauh.</p>
+                            </div>
+
+                            <div class="glossary-card">
+                                <div class="glossary-header">
+                                    <div class="glossary-icon text-accent"><i class="fa-solid fa-sliders"></i></div>
+                                    <strong>6. EVT Cap &amp; Stress Testing</strong>
+                                </div>
+                                <p><strong>Apa artinya?</strong><br>EVT Cap adalah batas atas pengaman agar prediksi model tidak melampaui ekstrem historis (persentil ke-99,5 per kelas aset), sedangkan Stress Testing menyimulasikan dampak krisis besar (seperti krisis 2008 atau COVID 2020) terhadap modal Anda.<br><br><strong>Analogi:</strong><br>Seperti sabuk pengaman dan uji tabrak (crash test) pada mobil untuk memastikan portofolio tetap tahan banting saat krisis mendadak.</p>
                             </div>
                         </div>
                     </div>
@@ -952,6 +983,6 @@
     </div>
 
     <!-- Application JavaScript -->
-    <script src="/static/js/app.js?v=2.9.5"></script>
+    <script src="/static/js/app.js?v=2.9.7"></script>
 </body>
 </html>

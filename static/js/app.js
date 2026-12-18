@@ -1140,6 +1140,60 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    const chartHelpBtn = document.getElementById('chartHelpBtn');
+    if (chartHelpBtn) {
+        chartHelpBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openChartHelpModal(activeTab);
+        });
+    }
+
+    function openChartHelpModal(tabName) {
+        const ticker = cachedRiskData ? cachedRiskData.ticker : (tickerSelect ? tickerSelect.value : 'AAPL');
+        const capPct = cachedRiskData ? (cachedRiskData.evt_cap_threshold * 100).toFixed(2) : '74.97';
+        const confPct = cachedRiskData ? ((cachedRiskData.confidence_level || 0.95) * 100).toFixed(0) : '95';
+        const tailPct = (100 - parseInt(confPct, 10)).toString();
+
+        let title = '';
+        let bodyText = '';
+        let insight = '';
+        let iconClass = 'fa-chart-line';
+        let borderClass = '';
+        let iconColorClass = 'text-accent';
+
+        if (tabName === 'forecast') {
+            title = 'Grafik Forecast Volatility';
+            bodyText = `Garis ungu tua menunjukkan Realized Volatility (5 Hari) yang benar-benar terjadi di pasar, garis ungu muda adalah prediksi model AI LightGBM, titik hijau T+1..T+5 adalah arah proyeksi 5 hari ke depan, dan garis putus-putus oranye adalah batas pengaman EVT Cap (${capPct}%).`;
+            insight = `Semakin rapat garis ungu muda mengikuti garis ungu tua, semakin akurat prediksi model untuk ${ticker}. Selama kurva berada di bawah garis oranye, risiko masih dalam batas historis normal.`;
+            iconClass = 'fa-wave-square';
+        } else if (tabName === 'var') {
+            title = 'Grafik Backtest VaR (FHS)';
+            bodyText = `Garis biru adalah return harian aktual ${ticker}, garis merah adalah batas kerugian maksimum harian (VaR ${confPct}%), dan titik merah adalah pelanggaran (breach) saat kerugian hari itu menembus batas merah.`;
+            insight = `Pada confidence level ${confPct}%, titik merah wajar muncul sekitar ${tailPct}% dari total hari pengamatan. Jika titik merah terlalu sering muncul, model dianggap kurang akurat.`;
+            iconClass = 'fa-shield-cat';
+            borderClass = 'alert-border';
+            iconColorClass = 'text-danger';
+        } else {
+            title = 'Grafik Sebaran Daily Return';
+            bodyText = `Grafik ini menampilkan persentase kenaikan atau penurunan harga harian (daily log-return) untuk ${ticker}. Area ungu di atas garis 0% menandakan hari untung, sedangkan area merah di bawah 0% menandakan hari rugi.`;
+            insight = `Gelombang tinggi yang berkumpul di satu periode menunjukkan efek volatility clustering (gejolak pasar cenderung datang beruntun).`;
+            iconClass = 'fa-chart-simple';
+        }
+
+        if (modalTitle) modalTitle.textContent = title;
+        if (modalBodyText) modalBodyText.textContent = bodyText;
+        if (modalDynamicInsight) modalDynamicInsight.textContent = insight;
+        if (modalIcon) modalIcon.className = `fa-solid ${iconClass} modal-title-icon ${iconColorClass}`;
+        const insightBox = document.querySelector('.modal-insight-box');
+        if (insightBox) insightBox.className = `modal-insight-box ${borderClass}`;
+
+        if (infoModal) {
+            infoModal.style.display = 'flex';
+            infoModal.offsetHeight;
+            infoModal.classList.add('active');
+        }
+    }
+
     function openMetricModal(metric) {
         if (!cachedRiskData) return;
         const data = cachedRiskData;
