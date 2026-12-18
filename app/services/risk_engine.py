@@ -1,5 +1,8 @@
 import os
 import json
+import time
+import logging
+import threading
 import joblib
 import numpy as np
 import pandas as pd
@@ -11,25 +14,38 @@ from nltk.sentiment.vader import SentimentIntensityAnalyzer
 
 from app.core.config import settings
 
-nltk.download('vader_lexicon', quiet=True)
+logger = logging.getLogger(__name__)
 
 class RiskEngineService:
     """
     Institutional Quantitative Market Risk Intelligence Service.
     Implements:
-    - Realized Volatility (Andersen et al. 2003 sum of squared log-returns)
+    - Realized Volatility (rolling sample standard deviation annualized by asset class: 252 equities / 365 crypto)
     - LightGBM Non-Linear Gradient Boosted Volatility Forecasting
-    - Extreme Value Theory (EVT) McNeil & Frey (2000) 99.5th Percentile Capping
-    - Barone-Adesi & Giannopoulos (1999) Filtered Historical Simulation (FHS) 95% VaR & ES
+    - Empirical Percentile Capping (99.5th percentile cap from training distribution)
+    - Barone-Adesi & Giannopoulos (1999) Filtered Historical Simulation (FHS) VaR & ES
     - Kupiec (1995) POF Likelihood Ratio Test for Basel III Compliance with Rolling Out-of-Sample Backtesting
     """
     def __init__(self):
-        self.sia = SentimentIntensityAnalyzer()
+        try:
+            self.sia = SentimentIntensityAnalyzer()
+        except LookupError:
+            logger.info("Downloading vader_lexicon for SentimentIntensityAnalyzer")
+            nltk.download('vader_lexicon', quiet=True)
+            self.sia = SentimentIntensityAnalyzer()
         self.model = None
         self.metadata = None
         self.evt_cap_threshold = settings.DEFAULT_EVT_CAP
         self.feature_cols = ['return_lag1', 'vol_7d', 'vol_14d', 'vol_30d', 'rsi_14', 'macd', 'real_sent_compound', 'real_neg_ratio', 'real_sent_vol_inter']
+        self._cache_lock = threading.Lock()
+        self._market_cache = {}
+        self._news_cache = {}
         self._load_model_artifacts()
+
+    @staticmethod
+    def _get_trading_days(ticker: str) -> int:
+        """Returns 365 annualization days for 24/7 crypto assets, 252 for equities."""
+        return 365 if str(ticker).upper().endswith("-USD") else 252
 
     def _load_model_artifacts(self):
         """Loads serialized LightGBM model and JSON metadata."""
@@ -59,14 +75,20 @@ class RiskEngineService:
             "gains": [4850.2, 3420.5, 2150.8, 1280.4, 940.1, 620.5, 450.2, 310.8, 180.5]
         }
 
-    def fetch_market_data(self, tickers=None, period="3y"):
-        """Fetches real market prices via yfinance with CSV cache fallback (Fix #1)."""
+    def fetch_market_data_with_source(self, tickers=None, period="3y"):
+        """Fetches market prices via yfinance with TTL cache, CSV cache fallback, and explicit source tracking."""
         if tickers is None:
             tickers = settings.SUPPORTED_TICKERS
-            
+
+        cache_key = "_".join(sorted(tickers)) if isinstance(tickers, list) else str(tickers)
+        now = time.monotonic()
+        with self._cache_lock:
+            cached = self._market_cache.get(cache_key)
+            if cached and (now - cached["ts"]) < settings.CACHE_TTL_SECONDS:
+                return cached["data"].copy(), cached["source"]
+
         cache_dir = os.path.join(settings.BASE_DIR, "cache")
         os.makedirs(cache_dir, exist_ok=True)
-        cache_key = "_".join(sorted(tickers)) if isinstance(tickers, list) else str(tickers)
         cache_file = os.path.join(cache_dir, f"market_prices_{cache_key}.csv")
 
         try:
@@ -79,26 +101,42 @@ class RiskEngineService:
                 data = df['Close'].dropna(how='all')
             if not data.empty:
                 data.to_csv(cache_file)
-                return data
-        except Exception:
-            pass
+                with self._cache_lock:
+                    self._market_cache[cache_key] = {"ts": now, "data": data.copy(), "source": "live_market"}
+                return data, "live_market"
+        except Exception as exc:
+            logger.warning("yfinance market download failed for %s: %s", cache_key, exc)
 
         if os.path.exists(cache_file):
             data = pd.read_csv(cache_file, index_col=0, parse_dates=True)
-            return data
-            
-        # Standard fallback dummy prices if internet and cache fail completely
+            with self._cache_lock:
+                self._market_cache[cache_key] = {"ts": now, "data": data.copy(), "source": "csv_cache"}
+            return data, "csv_cache"
+
+        logger.error("Both live market fetch and CSV cache failed for %s; using synthetic fallback.", cache_key)
         dates = pd.date_range(end=datetime.today(), periods=750, freq='B')
         fallback_df = pd.DataFrame(index=dates)
         for t in (tickers if isinstance(tickers, list) else [tickers]):
             fallback_df[t] = 150.0 * (1 + np.random.randn(750).cumsum() * 0.01)
-        return fallback_df
+        return fallback_df, "synthetic_fallback"
+
+    def fetch_market_data(self, tickers=None, period="3y"):
+        """Fetches real market prices via yfinance with CSV cache fallback."""
+        data, _ = self.fetch_market_data_with_source(tickers=tickers, period=period)
+        return data
 
     def fetch_live_news_sentiment(self, tickers=None):
-        """Fetches live news headlines and computes VADER sentiment scores using yf.Search."""
+        """Fetches live news headlines and computes VADER sentiment scores using yf.Search with TTL cache."""
         if tickers is None:
             tickers = settings.SUPPORTED_TICKERS
-        
+
+        cache_key = "_".join(sorted(tickers)) if isinstance(tickers, list) else str(tickers)
+        now = time.monotonic()
+        with self._cache_lock:
+            cached = self._news_cache.get(cache_key)
+            if cached and (now - cached["ts"]) < settings.CACHE_TTL_SECONDS:
+                return cached["data"].copy()
+
         fallback_keywords = {
             'BTC-USD': 'Bitcoin',
             'ETH-USD': 'Ethereum'
@@ -146,9 +184,12 @@ class RiskEngineService:
                                 'neg': float(score['neg']),
                                 'neu': float(score['neu'])
                             })
-            except Exception:
-                pass
-        return pd.DataFrame(records)
+            except Exception as exc:
+                logger.warning("Failed to fetch news sentiment for %s: %s", t, exc)
+        df_news = pd.DataFrame(records)
+        with self._cache_lock:
+            self._news_cache[cache_key] = {"ts": now, "data": df_news.copy()}
+        return df_news
 
     def compute_features(self, df_prices, target_ticker="AAPL", daily_sent_df=None):
         """
@@ -168,15 +209,17 @@ class RiskEngineService:
         log_returns = pd.DataFrame({target_ticker: ret})
         df_feat = pd.DataFrame(index=ret.index)
         
-        # Rigorous Realized Volatility: sqrt(mean(r^2) * 252)
-        realized_vol_5d = np.sqrt((ret ** 2).rolling(window=5).mean() * 252)
+        trading_days = self._get_trading_days(target_ticker)
+
+        # Sample-std realized volatility aligned with notebook training definition: rolling.std(ddof=1) * sqrt(N)
+        realized_vol_5d = ret.rolling(window=5).std() * np.sqrt(trading_days)
         df_feat['target_vol_5d'] = realized_vol_5d.shift(-5)
         
         # Lagged Volatilities (Shifted by 1 trading day to prevent data leakage)
         df_feat['return_lag1'] = ret.shift(1)
-        df_feat['vol_7d'] = np.sqrt((ret ** 2).rolling(7).mean() * 252).shift(1)
-        df_feat['vol_14d'] = np.sqrt((ret ** 2).rolling(14).mean() * 252).shift(1)
-        df_feat['vol_30d'] = np.sqrt((ret ** 2).rolling(30).mean() * 252).shift(1)
+        df_feat['vol_7d'] = (ret.rolling(7).std() * np.sqrt(trading_days)).shift(1)
+        df_feat['vol_14d'] = (ret.rolling(14).std() * np.sqrt(trading_days)).shift(1)
+        df_feat['vol_30d'] = (ret.rolling(30).std() * np.sqrt(trading_days)).shift(1)
         
         # Momentum Predictors (Shifted by 1 day)
         delta = ret.diff()
@@ -332,7 +375,10 @@ class RiskEngineService:
 
     def analyze_risk(self, ticker="AAPL", portfolio_value=1000000.0, confidence_level=0.95):
         """Executes institutional quantitative risk engine pipeline with rolling out-of-sample backtest."""
-        prices = self.fetch_market_data([ticker] if ticker not in settings.SUPPORTED_TICKERS else settings.SUPPORTED_TICKERS, period="3y")
+        prices, data_source = self.fetch_market_data_with_source(
+            [ticker] if ticker not in settings.SUPPORTED_TICKERS else settings.SUPPORTED_TICKERS,
+            period="3y"
+        )
         df_news = self.fetch_live_news_sentiment([ticker])
         
         log_returns, df_feat = self.compute_features(prices, target_ticker=ticker, daily_sent_df=df_news)
@@ -344,15 +390,16 @@ class RiskEngineService:
         else:
             raw_preds = df_feat['vol_30d'].values
             
-        # EVT 99.5th Percentile Thresholding (McNeil & Frey 2000)
+        # Empirical 99.5th Percentile Thresholding
         evt_preds = np.minimum(raw_preds, self.evt_cap_threshold)
         
+        trading_days = self._get_trading_days(ticker)
         latest_pred_vol_annual = float(evt_preds[-1])
-        latest_pred_vol_daily = latest_pred_vol_annual / np.sqrt(252)
+        latest_pred_vol_daily = latest_pred_vol_annual / np.sqrt(trading_days)
         
         # Filtered Historical Simulation (Barone-Adesi & Giannopoulos 1999)
         historical_returns = log_returns[ticker].reindex(df_feat.index)
-        daily_vols = evt_preds / np.sqrt(252)
+        daily_vols = evt_preds / np.sqrt(trading_days)
         standardized_res = historical_returns / (daily_vols + 1e-8)
         
         alpha_pct = (1.0 - confidence_level) * 100
@@ -416,8 +463,8 @@ class RiskEngineService:
         recent_dates = [d.strftime('%Y-%m-%d') for d in df_feat.index[-120:]]
         recent_returns = [float(r) for r in historical_returns.iloc[-120:].values]
         
-        # Trailing 30-day realized volatility (for ex-post visual comparison)
-        realized_vol_30d = np.sqrt((historical_returns ** 2).rolling(30).mean() * 252).ffill().bfill().fillna(0.0)
+        # Trailing 30-day realized volatility (aligned with sample std & asset annualization)
+        realized_vol_30d = (historical_returns.rolling(30).std() * np.sqrt(trading_days)).ffill().bfill().fillna(0.0)
         recent_realized_vol = [float(v) for v in realized_vol_30d.iloc[-120:].values]
         
         recent_predicted_vol = [float(v) for v in evt_preds[-120:]]
@@ -447,6 +494,7 @@ class RiskEngineService:
             "kupiec_pof_stat": round(LR_pof, 4),
             "kupiec_p_value": round(p_value_kupiec, 4),
             "basel_zone": basel_zone,
+            "data_source": data_source,
             "time_series": {
                 "dates": recent_dates,
                 "returns": recent_returns,

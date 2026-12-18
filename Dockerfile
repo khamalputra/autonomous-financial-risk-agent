@@ -1,5 +1,4 @@
 # Dockerfile for Railway Deployment
-# Deterministic build environment that bypasses Nixpacks configuration issues
 FROM python:3.13-slim
 
 # Install system dependencies (libgomp1 is required by LightGBM for OpenMP)
@@ -14,8 +13,17 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Pre-download NLTK vader_lexicon at build time to avoid runtime cold-start download
+ENV NLTK_DATA=/usr/local/share/nltk_data
+RUN python -m nltk.downloader -d /usr/local/share/nltk_data vader_lexicon
+
+# Create non-root user
+RUN useradd --create-home --shell /bin/bash appuser
+
 # Copy all application code
-COPY . .
+COPY --chown=appuser:appuser . .
+
+USER appuser
 
 # Expose default port
 EXPOSE 8000

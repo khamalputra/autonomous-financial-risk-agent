@@ -98,6 +98,8 @@ build/
 
 # Models & Data Cache
 *.pkl
+reports/*.pdf
+cache/*.csv
 !models/*.pkl
 *.onnx
 *.joblib

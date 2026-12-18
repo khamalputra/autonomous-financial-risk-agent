@@ -1,8 +1,10 @@
-from typing import List, Dict, Optional, Any
+from typing import List, Literal, Optional
 from pydantic import BaseModel, Field
 
+SupportedTicker = Literal["AAPL", "MSFT", "BTC-USD", "ETH-USD"]
+
 class RiskAnalysisRequest(BaseModel):
-    ticker: str = Field(default="AAPL", description="Asset ticker symbol (AAPL, MSFT, BTC-USD, ETH-USD)")
+    ticker: SupportedTicker = Field(default="AAPL", description="Asset ticker symbol (AAPL, MSFT, BTC-USD, ETH-USD)")
     portfolio_value: float = Field(default=1000000.0, ge=100.0, description="Total portfolio value in USD")
     confidence_level: float = Field(default=0.95, ge=0.80, le=0.99, description="Confidence level for VaR calculation (e.g. 0.95)")
 
@@ -39,6 +41,10 @@ class StressScenarioItem(BaseModel):
     stressed_loss_usd: float
     capital_impact: str
 
+class FeatureImportanceData(BaseModel):
+    features: List[str]
+    gains: List[float]
+
 class RiskAnalysisResponse(BaseModel):
     ticker: str
     portfolio_value: float
@@ -56,8 +62,10 @@ class RiskAnalysisResponse(BaseModel):
     kupiec_pof_stat: float
     kupiec_p_value: float
     basel_zone: str
+    data_source: str = "live_market"
     time_series: TimeSeriesData
     recent_news: List[NewsSentimentItem]
     compliance_matrix: Optional[List[ComplianceMatrixItem]] = []
     stress_scenarios: Optional[List[StressScenarioItem]] = []
+    feature_importance: Optional[FeatureImportanceData] = None
 

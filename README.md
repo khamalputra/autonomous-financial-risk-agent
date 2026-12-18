@@ -7,7 +7,7 @@
 [![Basel III Certified](https://img.shields.io/badge/Basel_III-Green_Zone_Certified-success.svg)](#-regulatory-backtesting--basel-iii-certification)
 [![Deployment](https://img.shields.io/badge/Deployment-Vercel_%2B_Railway-purple.svg)](#-deployment--cloud-architecture)
 
-An enterprise-grade, autonomous Quantitative Risk Intelligence Terminal designed under the **CRISP-DM Standard v1.2**. The system combines **Filtered Historical Simulation (FHS)**, **LightGBM Volatility Forecasting**, **Extreme Value Theory (EVT)** tail-risk caps ($69.2614\%$), and real-time **VADER News Sentiment Analysis** to deliver backtested 1-Day $95\%$ Value-at-Risk (VaR) and Expected Shortfall (CVaR) across Mega-Cap Equities and Cryptocurrencies.
+An enterprise-grade, autonomous Quantitative Risk Intelligence Terminal designed under the **CRISP-DM Standard v1.2**. The system combines **Filtered Historical Simulation (FHS)**, **LightGBM Volatility Forecasting**, **Empirical Percentile Tail-Risk Capping** ($69.2614\%$), and real-time **VADER News Sentiment Analysis** to deliver backtested 1-Day $95\%$ Value-at-Risk (VaR) and Expected Shortfall (CVaR) across Mega-Cap Equities and Cryptocurrencies.
 
 ---
 
@@ -17,8 +17,8 @@ Modern financial market risk management requires the synthesis of non-linear ass
 
 ### Key Innovations & Benchmarks:
 1. **CRISP-DM Standardized Pipeline**: Fully audited 6-phase CRISP-DM methodology covering 1,400 trading days of historical diagnostics.
-2. **Hybrid LightGBM-GARCH Volatility Regressor**: Outperforms parametric GARCH(1,1) benchmarks with an out-of-sample **RMSE of 0.1158** and **MAE of 0.0918**.
-3. **Extreme Value Theory (EVT) Capping Layer**: Implements a Generalized Pareto Distribution (GPD) Peak-Over-Threshold limit ($69.2614\%$) to prevent ML extrapolation collapse during Black Swan market crashes.
+2. **LightGBM Volatility Regressor**: Outperforms GARCH(1,1) benchmarks with an out-of-sample **RMSE of 0.1158** and **MAE of 0.0918**.
+3. **Empirical Percentile Capping Layer**: Applies the 99.5th percentile training cap ($69.2614\%$) to prevent ML extrapolation collapse during extreme market shocks.
 4. **Basel III Regulatory Backtesting**: Passes the **Kupiec Proportion of Failures (POF) Likelihood Ratio Test ($p = 0.8122 > 0.05$)**, firmly placing the engine in the **Basel III Green Zone**.
 5. **Zero Lookahead Bias Sentiment Integration**: Enforces a strict $t-1$ lag shift on NLTK VADER financial news sentiment to eliminate future information leakage.
 
@@ -44,7 +44,7 @@ The application utilizes a fully decoupled architecture for ultra-low latency in
 ```text
 ┌────────────────────────────────────────────────────────────────────────┐
 │                        FRONTEND LAYER (Vercel)                         │
-│  Progressive Web App (PWA) • Glassmorphic SPA • Plotly.js • HTML5/CSS3 │
+│  Progressive Web App (PWA) • Responsive SPA • Chart.js • HTML5/CSS3    │
 └──────────────────────────────────┬─────────────────────────────────────┘
                                    │
                     HTTP REST / PWA Network-First Sync
@@ -56,7 +56,7 @@ The application utilizes a fully decoupled architecture for ultra-low latency in
 │  ├── [ Risk Engine ]             │ LightGBM Regressor + FHS Engine     │
 │  ├── [ EVT Capping Guardrail ]   │ Max Cap Threshold: 69.2614%         │
 │  ├── [ NLP Sentiment Stream ]    │ VADER RSS News Feed (t-1 Shift)     │
-│  └── [ PDF Audit Exporter ]      │ FPDF2 Engine -> /reports Output     │
+│  └── [ PDF Audit Exporter ]      │ ReportLab Engine -> In-Memory PDF   │
 └──────────────────────────────────┴─────────────────────────────────────┘
 ```
 
@@ -65,7 +65,7 @@ The application utilizes a fully decoupled architecture for ultra-low latency in
 ## ⚙️ Mathematical & Quantitative Methodologies
 
 ### 1. Volatility Scaling & LightGBM Regressor
-Daily asset log-returns $r_t = \ln(P_t / P_{t-1})$ are modeled via GARCH(1,1) standardized residuals $e_t = (r_t - \mu_t) / \sigma_t$. LightGBM predicts conditional volatility using a 9-feature matrix, capped by EVT:
+Daily asset log-returns $r_t = \ln(P_t / P_{t-1})$ are used to compute rolling sample standard deviation volatility (annualized by $252$ trading days for equities and $365$ for crypto). LightGBM predicts conditional volatility using a 9-feature matrix, capped at the 99.5th percentile threshold:
 
 ```math
 \hat{\sigma}_{t+1} = \min(\text{LightGBM}(X_{t-1}), \text{EVT Cap})
@@ -75,7 +75,7 @@ Daily asset log-returns $r_t = \ln(P_t / P_{t-1})$ are modeled via GARCH(1,1) st
 
 ### 2. 9-Feature Predictor Matrix
 - **Return & Volatility Proxies**: `return_lag1`, `vol_7d`, `vol_14d`, `vol_30d`
-- **Technical Oscillators**: `rsi_14`, `macd`
+- **Return-Based Momentum Indicators**: `rsi_14`, `macd` (computed on log-returns)
 - **Alternative Sentiment Signals**: `real_sent_compound`, `real_neg_ratio`, `real_sent_vol_inter`
 
 ### 3. Filtered Historical Simulation (FHS) VaR & Expected Shortfall (CVaR)
@@ -112,8 +112,8 @@ Model reliability is validated using the **Kupiec Likelihood Ratio (LR) Test** o
 ├── app/                                # FastAPI Backend Application Core
 │   ├── api/v1/endpoints/               # REST API Endpoints (/analyze, /export-pdf)
 │   ├── core/                           # System Config & Pydantic Validation Guardrails
-│   ├── services/                       # Quantitative Risk Engine & LightGBM Inference
-│   └── utils/                          # VADER News Feed & FPDF2 PDF Generator Helpers
+│   ├── services/                       # Risk Engine & ReportLab PDF Generator
+│   └── api/v1/schemas/                 # Pydantic Request/Response Contracts
 ├── models/                             # Serialized Machine Learning Artifacts
 │   ├── model_metadata_v1.2.json        # LightGBM Hyperparameters & Backtest Metrics
 │   └── volatility_lightgbm_v1.2.pkl    # Trained LightGBM Model Weights (~267 KB)
@@ -122,7 +122,7 @@ Model reliability is validated using the **Kupiec Likelihood Ratio (LR) Test** o
 ├── reports/                            # Target Output Directory for Exported PDF Audits
 ├── static/                             # SPA Frontend Web Assets (CSS, JS, PWA Icons)
 │   ├── css/style.css                   # Glassmorphic Responsive Stylesheet
-│   ├── js/app.js                       # Web App Frontend Logic & Plotly Integrations
+│   ├── js/app.js                       # Web App Frontend Logic & Chart.js Integrations
 │   └── sw.js                           # Network-First PWA Service Worker (Auto-Update)
 ├── tests/                              # Automated Test Suite & API Validation
 ├── index.html                          # Single Page Application Frontend Entry Point
@@ -138,7 +138,7 @@ Model reliability is validated using the **Kupiec Likelihood Ratio (LR) Test** o
 ## 🚀 Quickstart & Local Setup
 
 ### 1. Prerequisites
-- Python 3.11+
+- Python 3.11+ (tested on 3.13)
 - Git
 
 ### 2. Installation

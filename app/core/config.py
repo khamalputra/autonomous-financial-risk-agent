@@ -1,5 +1,6 @@
 import os
 from typing import List
+from pydantic import ConfigDict, field_validator
 from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
@@ -19,11 +20,22 @@ class Settings(BaseSettings):
     DEFAULT_EVT_CAP: float = 0.6926
     SUPPORTED_TICKERS: List[str] = ["AAPL", "MSFT", "BTC-USD", "ETH-USD"]
     DEFAULT_CONFIDENCE: float = 0.95
+    CACHE_TTL_SECONDS: int = 300
     
-    # CORS Origins
-    CORS_ORIGINS: List[str] = ["*"]
-    
-    class Config:
-        case_sensitive = True
+    # Explicit CORS Origins (override via CORS_ORIGINS env var if needed)
+    CORS_ORIGINS: List[str] = [
+        "https://autonomous-financial-risk-agent.vercel.app",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ]
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, v):
+        if isinstance(v, str) and not v.startswith("["):
+            return [origin.strip() for origin in v.split(",") if origin.strip()]
+        return v
+
+    model_config = ConfigDict(case_sensitive=True)
 
 settings = Settings()

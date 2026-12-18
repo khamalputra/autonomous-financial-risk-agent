@@ -145,12 +145,28 @@ class PDFReportGenerator:
         # Regulatory Compliance & Backtesting Table
         elements.append(Paragraph("3. MATRIKS BACKTESTING KUPIEC POF BASEL III", section_heading))
 
+        conf_level = float(risk_data.get('confidence_level', 0.95))
+        expected_rate_pct = (1.0 - conf_level) * 100.0
+        total_obs = int(risk_data.get('total_observations', 0))
+        violations = int(risk_data.get('var_violations', 0))
+        obs_rate = float(risk_data.get('observed_violation_rate', 0.0))
+        lr_stat = float(risk_data.get('kupiec_pof_stat', 0.0))
+        p_val = float(risk_data.get('kupiec_p_value', 0.0))
+        basel_zone = str(risk_data.get('basel_zone', 'RED')).upper()
+        data_source = str(risk_data.get('data_source', 'live_market'))
+
+        obs_status = "LULUS" if total_obs >= 250 else "PERINGATAN (<250)"
+        rate_status = "LULUS" if p_val > 0.05 else ("PERINGATAN" if p_val > 0.01 else "GAGAL")
+        lr_status = "LULUS" if lr_stat < 3.841 else "GAGAL"
+        zone_label_title = basel_zone.title()
+        p_status = f"{rate_status} ({zone_label_title} Zone)"
+
         backtest_data = [
             ["Parameter Backtest", "Hasil Empiris", "Ambang Batas Regulasi", "Status Kepatuhan"],
-            ["Total Sampel Historis", f"{risk_data.get('total_observations')} Hari Perdagangan", ">= 250 Hari (Basel III)", "LULUS"],
-            ["Pelanggaran Out-of-Sample", f"{risk_data.get('var_violations')} Pelanggaran ({risk_data.get('observed_violation_rate'):.2f}%)", "Ekspektasi 5.00%", "LULUS"],
-            ["Statistik Kupiec LR POF", f"{risk_data.get('kupiec_pof_stat'):.4f}", "< 3.841 (Chi-Square df=1)", "LULUS"],
-            ["p-Value Uji Kupiec", f"{risk_data.get('kupiec_p_value'):.4f}", "> 0.05 (Non-Rejection)", "LULUS (Green Zone)"]
+            ["Total Sampel Historis", f"{total_obs} Hari Perdagangan", ">= 250 Hari (Basel III)", obs_status],
+            ["Pelanggaran Out-of-Sample", f"{violations} Pelanggaran ({obs_rate:.2f}%)", f"Ekspektasi {expected_rate_pct:.2f}%", rate_status],
+            ["Statistik Kupiec LR POF", f"{lr_stat:.4f}", "< 3.841 (Chi-Square df=1)", lr_status],
+            ["p-Value Uji Kupiec", f"{p_val:.4f}", "> 0.05 (Non-Rejection)", p_status]
         ]
 
         t_backtest = Table(backtest_data, colWidths=[150, 130, 140, 120])
@@ -166,12 +182,27 @@ class PDFReportGenerator:
         elements.append(t_backtest)
         elements.append(Spacer(1, 14))
 
+        if data_source == "synthetic_fallback":
+            warn_text = Paragraph(
+                "<b>PERINGATAN SUMBER DATA:</b> Data pasar langsung dan cache tidak tersedia saat laporan dibuat; angka di atas menggunakan <i>synthetic fallback</i> dan tidak boleh dipakai untuk keputusan modal aktual.",
+                body_style
+            )
+            elements.append(warn_text)
+            elements.append(Spacer(1, 8))
+
         # Formal Institutional Certificate & Sign-off Stamp
-        cert_text = Paragraph(
-            "<b>SERTIFIKASI KEPATUHAN REGULASI RESMI:</b><br/>"
-            "Dokumen ini menyatakan bahwa model risiko pasar kuantitatif, persamaan forecasting volatility, dan batas Value-at-Risk Filtered Historical Simulation (FHS) yang dihasilkan oleh Autonomous Financial Risk Intelligence Engine telah memenuhi standar Basel Committee on Banking Supervision (BCBS). Model telah lulus uji Kupiec POF Likelihood Ratio pada confidence level 95%.",
-            body_style
-        )
+        if basel_zone == "GREEN":
+            cert_body = (
+                "<b>SERTIFIKASI KEPATUHAN REGULASI RESMI:</b><br/>"
+                f"Dokumen ini menyatakan bahwa model risiko pasar kuantitatif, persamaan forecasting volatility, dan batas Value-at-Risk Filtered Historical Simulation (FHS) yang dihasilkan oleh Autonomous Financial Risk Intelligence Engine berada pada <b>GREEN ZONE</b> (p = {p_val:.4f} &gt; 0.05) dan lulus uji Kupiec POF Likelihood Ratio pada confidence level {conf_level * 100:.0f}%."
+            )
+        else:
+            cert_body = (
+                "<b>CATATAN STATUS KEPATUHAN REGULASI:</b><br/>"
+                f"Berdasarkan hasil backtest Kupiec POF pada confidence level {conf_level * 100:.0f}%, model saat ini berada pada <b>{basel_zone} ZONE</b> (p = {p_val:.4f}, LR = {lr_stat:.4f}). Diperlukan kalibrasi ulang parameter atau peninjauan pengawas risiko sebelum digunakan untuk alokasi modal resmi."
+            )
+
+        cert_text = Paragraph(cert_body, body_style)
         elements.append(cert_text)
         elements.append(Spacer(1, 10))
         elements.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor('#E2E8F0'), spaceAfter=10))

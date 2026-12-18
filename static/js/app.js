@@ -198,6 +198,16 @@ document.addEventListener('DOMContentLoaded', () => {
             updateComplianceView(data);
             renderChart(data, activeTab);
             renderNews(data.recent_news);
+            if (viewModelSpec && viewModelSpec.classList.contains('active')) {
+                renderImportanceChart();
+            }
+
+            if (data.data_source === 'synthetic_fallback' && errorBanner) {
+                if (errorText) {
+                    errorText.textContent = 'Peringatan: Data pasar live dan cache tidak tersedia; menampilkan simulasi synthetic fallback.';
+                }
+                errorBanner.style.display = 'flex';
+            }
 
             // Switch view automatically to Risk Analytics (preserve hash if already on a valid tab)
             const currentHash = window.location.hash.replace('#', '');
@@ -244,7 +254,10 @@ document.addEventListener('DOMContentLoaded', () => {
             interpVarText.textContent = `Dengan modal $${(data.portfolio_value || 1000000).toLocaleString('en-US')}, terdapat keyakinan ${confPct}% bahwa kerugian 1 hari Anda tidak akan melebihi ${varUsd}. Pada kondisi krisis ekstrem (5% terburuk), rata-rata tail loss mencapai ${esUsd}.`;
         }
         if (interpBaselText) {
-            interpBaselText.textContent = `Model forecast tersertifikasi dalam Basel III GREEN ZONE (p = ${(data.kupiec_p_value || 0.85).toFixed(4)} > 0.05). Ini mengonfirmasi keandalan prediksi yang tinggi sesuai standar perbankan global.`;
+            const pVal = data.kupiec_p_value !== undefined ? data.kupiec_p_value : 0.85;
+            const zone = data.basel_zone || 'GREEN';
+            const cmp = pVal > 0.05 ? '> 0.05' : '<= 0.05';
+            interpBaselText.textContent = `Model forecast berada pada Basel III ${zone} ZONE (p = ${pVal.toFixed(4)} ${cmp}). ${zone === 'GREEN' ? 'Ini mengonfirmasi keandalan prediksi yang tinggi sesuai standar perbankan global.' : 'Diperlukan peninjauan atau kalibrasi ulang parameter model.'}`;
         }
     }
 
@@ -1114,7 +1127,9 @@ document.addEventListener('DOMContentLoaded', () => {
             title = 'Keandalan Model (Basel III)';
             bodyText = 'Uji backtest regulasi perbankan internasional untuk memverifikasi akurasi model VaR. Nilai p-value lebih besar dari 0.05 menandakan model valid sesuai standar Basel III.';
             const zone = data.basel_zone || 'GREEN';
-            insight = `Model forecast tersertifikasi dalam Basel III ${zone} ZONE (p = ${(data.kupiec_p_value || 0.85).toFixed(4)} > 0.05). Ini mengonfirmasi keandalan prediksi yang tinggi sesuai standar perbankan global.`;
+            const pVal = data.kupiec_p_value !== undefined ? data.kupiec_p_value : 0.85;
+            const cmp = pVal > 0.05 ? '> 0.05' : '<= 0.05';
+            insight = `Model forecast berada pada Basel III ${zone} ZONE (p = ${pVal.toFixed(4)} ${cmp}). ${zone === 'GREEN' ? 'Ini mengonfirmasi keandalan prediksi yang tinggi sesuai standar perbankan global.' : 'Diperlukan peninjauan atau kalibrasi ulang parameter model.'}`;
             iconClass = 'fa-building-columns';
             borderClass = zone === 'GREEN' ? 'success-border' : (zone === 'YELLOW' ? 'warning-border' : 'alert-border');
             iconColorClass = zone === 'GREEN' ? 'text-success' : (zone === 'YELLOW' ? 'text-warn' : 'text-danger');
