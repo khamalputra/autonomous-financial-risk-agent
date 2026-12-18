@@ -121,13 +121,19 @@ def test_cors_blocks_unlisted_origin_and_disables_credentials():
 
 
 def test_cors_allows_vercel_preview_origin():
-    preview_origin = "https://risk-agent-pr-42.vercel.app"
+    preview_origin = "https://autonomous-financial-risk-agent-pr-42.vercel.app"
     response = client.options(
         "/api/v1/market/tickers",
         headers={"Origin": preview_origin, "Access-Control-Request-Method": "GET"},
     )
     assert response.headers.get("access-control-allow-origin") == preview_origin
     assert response.headers.get("access-control-allow-credentials") != "true"
+
+    unrelated_vercel = client.options(
+        "/api/v1/market/tickers",
+        headers={"Origin": "https://unrelated-app.vercel.app", "Access-Control-Request-Method": "GET"},
+    )
+    assert unrelated_vercel.headers.get("access-control-allow-origin") != "https://unrelated-app.vercel.app"
 
 
 def test_pdf_generator_dynamic_red_zone_and_synthetic_warning():
