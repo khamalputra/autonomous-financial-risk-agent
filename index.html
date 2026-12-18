@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Risk Engine</title>
-    <meta name="description" content="Autonomous AI-powered financial risk terminal with real-time volatility forecasting, VaR analysis, Basel III compliance, and sentiment-driven market intelligence.">
+    <title>Risk Engine - Terminal Intelijen Risiko Pasar</title>
+    <meta name="description" content="Terminal intelijen risiko keuangan berbasis AI otonom dengan volatility forecasting real-time, analisis Value-at-Risk (VaR), kepatuhan Basel III, dan sentimen berita pasar.">
     
     <!-- Google Fonts & Monospace Numerals -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,7 +29,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png">
 
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="/static/css/style.css?v=2.8.0">
+    <link rel="stylesheet" href="/static/css/style.css?v=2.9.2">
 </head>
 <body>
 
@@ -43,8 +43,8 @@
                 </div>
             </div>
             <div class="loader-brand-title">RISK ENGINE</div>
-            <div class="loader-text" id="loaderText">Running Risk Engine Analysis...</div>
-            <div class="loader-subtext" id="loaderSubtext">Executing LightGBM Model & Financial Risk Calculations</div>
+            <div class="loader-text" id="loaderText">Menjalankan Analisis Risk Engine...</div>
+            <div class="loader-subtext" id="loaderSubtext">Mengeksekusi Model LightGBM &amp; Kalkulasi Risiko Finansial</div>
             <div class="loader-bar-track">
                 <div class="loader-bar-fill"></div>
             </div>
@@ -65,24 +65,24 @@
                 </div>
                 <div class="brand-text">
                     <span class="brand-title">RISK ENGINE</span>
-                    <span class="brand-subtitle">Autonomous Market Risk Intelligence Terminal</span>
+                    <span class="brand-subtitle">Terminal Intelijen Risiko Pasar Otonom</span>
                 </div>
             </div>
 
             <!-- Desktop Nav Pills (Hidden on Mobile) -->
             <div class="header-center" id="headerCenterNav">
-                <button class="nav-pill active" data-view="analytics"><i class="fa-solid fa-chart-pie"></i> <span>Risk Analytics</span></button>
-                <button class="nav-pill" data-view="compliance"><i class="fa-solid fa-file-contract"></i> <span>Compliance</span></button>
-                <button class="nav-pill" data-view="modelspec"><i class="fa-solid fa-microchip"></i> <span>Model Spec</span></button>
-                <button class="nav-pill guide-pill" data-view="guide"><i class="fa-solid fa-circle-question"></i> <span>Beginner Guide</span></button>
+                <button class="nav-pill active" data-view="analytics"><i class="fa-solid fa-chart-pie"></i> <span>Analitik Risiko</span></button>
+                <button class="nav-pill" data-view="compliance"><i class="fa-solid fa-file-contract"></i> <span>Kepatuhan</span></button>
+                <button class="nav-pill" data-view="modelspec"><i class="fa-solid fa-microchip"></i> <span>Spesifikasi Model</span></button>
+                <button class="nav-pill guide-pill" data-view="guide"><i class="fa-solid fa-circle-question"></i> <span>Panduan Pengguna</span></button>
             </div>
 
             <div class="header-actions">
-                <div class="status-badge green" id="baselBadge" title="Certified Basel III Green Zone">
+                <div class="status-badge green" id="baselBadge" title="Tersertifikasi Basel III Green Zone">
                     <span class="status-indicator"></span>
                     <span id="baselBadgeText">--</span>
                 </div>
-                <button class="icon-btn" title="Refresh Data" onclick="runRiskScan()"><i class="fa-solid fa-rotate"></i></button>
+                <button class="icon-btn" title="Muat Ulang Data" onclick="runRiskScan()"><i class="fa-solid fa-rotate"></i></button>
             </div>
         </header>
 
@@ -98,29 +98,38 @@
                         </div>
                         <div class="brand-text">
                             <span class="brand-title">RISK ENGINE</span>
-                            <span class="sidebar-subtitle">Market Risk Intelligence</span>
+                            <span class="sidebar-subtitle">Intelijen Risiko Pasar</span>
                         </div>
                     </div>
-                    <button class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close Drawer">
+                    <button class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Tutup Menu">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
 
+                <div class="sidebar-guide">
+                    <div class="sidebar-guide-title">Alur Simulasi Risiko</div>
+                    <ol class="sidebar-guide-steps">
+                        <li>Pilih aset &amp; nilai portfolio</li>
+                        <li>Atur confidence level VaR</li>
+                        <li>Klik <strong>Jalankan Analisis</strong>, lalu cek tab Kepatuhan untuk Stress Test &amp; PDF</li>
+                    </ol>
+                </div>
+
                 <div class="config-group">
-                    <label class="field-label" for="tickerSelect">Target Asset Symbol</label>
+                    <label class="field-label" for="tickerSelect">Simbol Aset Target</label>
                     <div class="select-wrapper">
                         <select class="field-control" id="tickerSelect">
-                            <option value="AAPL" selected>AAPL — Apple Inc. (Equity)</option>
-                            <option value="MSFT">MSFT — Microsoft Corp. (Equity)</option>
-                            <option value="BTC-USD">BTC-USD — Bitcoin (Crypto)</option>
-                            <option value="ETH-USD">ETH-USD — Ethereum (Crypto)</option>
+                            <option value="AAPL" selected>AAPL - Apple Inc. (Equity)</option>
+                            <option value="MSFT">MSFT - Microsoft Corp. (Equity)</option>
+                            <option value="BTC-USD">BTC-USD - Bitcoin (Crypto)</option>
+                            <option value="ETH-USD">ETH-USD - Ethereum (Crypto)</option>
                         </select>
                     </div>
                 </div>
 
                 <div class="config-group">
                     <div class="field-label-row">
-                        <label class="field-label" for="portfolioInput">Portfolio Value (USD)</label>
+                        <label class="field-label" for="portfolioInput">Nilai Portfolio (USD)</label>
                         <span class="field-hint" id="portfolioFormattedHint">$1,000,000</span>
                     </div>
                     <div class="input-prefix-wrapper">
@@ -131,7 +140,7 @@
                 </div>
 
                 <div class="config-group">
-                    <label class="field-label">VaR Confidence Level</label>
+                    <label class="field-label">Confidence Level VaR</label>
                     <div class="segmented-control">
                         <button class="seg-btn" data-value="0.90">90%</button>
                         <button class="seg-btn active" data-value="0.95">95%</button>
@@ -145,7 +154,7 @@
                 </div>
 
                 <button class="primary-btn" id="btnScan">
-                    <i class="fa-solid fa-circle-play"></i> <span>Run Risk Analysis</span>
+                    <i class="fa-solid fa-circle-play"></i> <span>Jalankan Analisis Risiko</span>
                 </button>
 
                 <div class="sidebar-divider"></div>
@@ -154,34 +163,34 @@
                 <div class="spec-card">
                     <div class="spec-card-title">
                         <i class="fa-solid fa-microchip spec-title-icon"></i>
-                        <span>Model Architecture</span>
+                        <span>Arsitektur Model</span>
                     </div>
                     <div class="spec-card-body">
                         <div class="spec-row">
-                            <span class="spec-label">Regressor Model</span>
+                            <span class="spec-label">Model Regressor</span>
                             <span class="spec-value highlight">LightGBM GBDT</span>
                         </div>
                         <div class="spec-row">
-                            <span class="spec-label">EVT Cap Threshold</span>
+                            <span class="spec-label">Batas EVT Cap</span>
                             <span class="spec-value mono" id="specEvtCap">69.26%</span>
                         </div>
                         <div class="spec-row">
-                            <span class="spec-label">Backtest Standard</span>
+                            <span class="spec-label">Standar Backtest</span>
                             <span class="spec-value">FHS 95% + Kupiec</span>
                         </div>
                         <div class="spec-row">
-                            <span class="spec-label">Data Window</span>
-                            <span class="spec-value">1,400 Days (Real)</span>
+                            <span class="spec-label">Rentang Data</span>
+                            <span class="spec-value">1.400 Hari (Riil)</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- Desktop Sidebar Persistent Footer -->
                 <div class="sidebar-footer" style="margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); font-size: var(--font-size-sm); color: var(--text-muted); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px;">
-                    <div>DQlab Project by <strong>Ade Khamelia Putra</strong></div>
+                    <div>Proyek DQLab oleh <strong>Ade Khamelia Putra</strong></div>
                     <a href="https://github.com/khamalputra/autonomous-financial-risk-agent" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 700; font-size: var(--font-size-sm); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: var(--primary-soft); border-radius: var(--radius-pill); transition: all 0.2s ease;" onmouseover="this.style.background='var(--primary)'; this.style.color='white';" onmouseout="this.style.background='var(--primary-soft)'; this.style.color='var(--primary)';">
                         <i class="fa-brands fa-github" style="font-size: 16px;"></i>
-                        <span>GitHub Repository</span>
+                        <span>Repositori GitHub</span>
                     </a>
                 </div>
             </aside>
@@ -189,21 +198,56 @@
 
             <!-- Main Content Area -->
             <section class="main-content">
+                <div class="api-error-banner" id="apiErrorBanner" role="alert" style="display: none;">
+                    <div class="api-error-content">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span id="apiErrorText">Gagal memuat analisis risiko dari server.</span>
+                    </div>
+                    <button type="button" class="api-error-retry" onclick="runRiskScan()">Coba Lagi</button>
+                </div>
                 
                 <!-- VIEW 1: RISK ANALYTICS DASHBOARD -->
                 <div class="view-panel active" id="viewRiskAnalytics">
+
+                    <!-- Executive Summary & Next Action -->
+                    <div class="exec-summary-card" id="execSummaryCard">
+                        <div class="exec-summary-header">
+                            <div class="exec-summary-title-group">
+                                <h2 class="exec-summary-title">Ringkasan Eksekutif &amp; Langkah Selanjutnya</h2>
+                                <p class="exec-summary-subtitle">Interpretasi otomatis hasil model untuk membantu pengambilan keputusan risiko.</p>
+                            </div>
+                            <button type="button" class="summary-action-btn" id="btnGoCompliance">
+                                <span>Lihat Stress Test &amp; Unduh PDF</span>
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                        <div class="exec-summary-grid">
+                            <div class="exec-summary-item">
+                                <span class="exec-item-label">Proyeksi Volatility</span>
+                                <p class="exec-item-text" id="interpVolText">Memuat proyeksi volatility...</p>
+                            </div>
+                            <div class="exec-summary-item">
+                                <span class="exec-item-label">Dampak Kerugian (VaR &amp; ES)</span>
+                                <p class="exec-item-text" id="interpVarText">Memuat estimasi kerugian harian...</p>
+                            </div>
+                            <div class="exec-summary-item">
+                                <span class="exec-item-label">Validasi Model (Basel III)</span>
+                                <p class="exec-item-text" id="interpBaselText">Memuat status uji Kupiec POF...</p>
+                            </div>
+                        </div>
+                    </div>
                     
                     <!-- KPI Executive Grid -->
                     <div class="kpi-grid">
                         
                         <div class="metric-card">
                             <div class="metric-header">
-                                <span class="metric-title">Predicted Volatility (5-Day Forward)</span>
-                                <span class="info-tooltip" data-metric="volatility"><i class="fa-solid fa-circle-info"></i></span>
+                                <span class="metric-title">Prediksi Volatility (5 Hari ke Depan)</span>
+                                <button type="button" class="info-tooltip" data-metric="volatility" aria-label="Penjelasan metrik Prediksi Volatility"><i class="fa-solid fa-circle-info"></i></button>
                             </div>
                             <div class="metric-value mono" id="kpiVol">--</div>
                             <div class="metric-footer">
-                                <span class="mono" id="kpiVolDaily">Daily: --</span>
+                                <span class="mono" id="kpiVolDaily">Harian: --</span>
                                 <span class="text-muted">•</span>
                                 <span class="mono" id="kpiEvtCap">Cap: --</span>
                             </div>
@@ -211,8 +255,8 @@
 
                         <div class="metric-card alert-border">
                             <div class="metric-header">
-                                <span class="metric-title">Value-at-Risk (1-Day VaR)</span>
-                                <span class="info-tooltip" data-metric="var"><i class="fa-solid fa-circle-info"></i></span>
+                                <span class="metric-title">Value-at-Risk (VaR 1 Hari)</span>
+                                <button type="button" class="info-tooltip" data-metric="var" aria-label="Penjelasan metrik Value-at-Risk"><i class="fa-solid fa-circle-info"></i></button>
                             </div>
                             <div class="metric-value mono text-danger" id="kpiVar">--</div>
                             <div class="metric-footer">
@@ -222,8 +266,8 @@
 
                         <div class="metric-card alert-border">
                             <div class="metric-header">
-                                <span class="metric-title">Expected Shortfall (ES)</span>
-                                <span class="info-tooltip" data-metric="es"><i class="fa-solid fa-circle-info"></i></span>
+                                <span class="metric-title">Expected Shortfall (ES / CVaR)</span>
+                                <button type="button" class="info-tooltip" data-metric="es" aria-label="Penjelasan metrik Expected Shortfall"><i class="fa-solid fa-circle-info"></i></button>
                             </div>
                             <div class="metric-value mono text-danger" id="kpiEs">--</div>
                             <div class="metric-footer">
@@ -233,8 +277,8 @@
 
                         <div class="metric-card">
                             <div class="metric-header">
-                                <span class="metric-title">Kupiec POF Backtest</span>
-                                <span class="info-tooltip" data-metric="basel"><i class="fa-solid fa-circle-info"></i></span>
+                                <span class="metric-title">Backtest Kupiec POF</span>
+                                <button type="button" class="info-tooltip" data-metric="basel" aria-label="Penjelasan metrik Backtest Kupiec POF"><i class="fa-solid fa-circle-info"></i></button>
                             </div>
                             <div class="metric-value mono" id="kpiKupiec">--</div>
                             <div class="metric-footer">
@@ -249,12 +293,12 @@
                     <div class="chart-card">
                         <div class="chart-card-header">
                             <div class="chart-title-group">
-                                <h2 class="chart-main-title" id="chartMainTitle">Volatility Forecast Tracking</h2>
-                                <p class="chart-sub-title">Out-of-sample predicted annualized volatility vs empirical realized metrics</p>
+                                <h2 class="chart-main-title" id="chartMainTitle">Pelacakan Forecast Volatility</h2>
+                                <p class="chart-sub-title">Perbandingan prediksi annualized volatility out-of-sample terhadap metrik realisasi empiris</p>
                             </div>
                             <div class="tab-switcher">
                                 <button class="tab-btn active" id="tabForecast"><i class="fa-solid fa-wave-square"></i> <span>Volatility</span></button>
-                                <button class="tab-btn" id="tabVaR"><i class="fa-solid fa-shield-cat"></i> <span>VaR Backtest</span></button>
+                                <button class="tab-btn" id="tabVaR"><i class="fa-solid fa-shield-cat"></i> <span>Backtest VaR</span></button>
                                 <button class="tab-btn" id="tabReturns"><i class="fa-solid fa-chart-simple"></i> <span>Returns</span></button>
                             </div>
                         </div>
@@ -268,51 +312,51 @@
                     <div class="bottom-grid">
                         <div class="content-box">
                             <div class="box-header">
-                                <h3 class="box-title"><i class="fa-solid fa-newspaper text-accent"></i> <span>Live News Stream & VADER Sentiment</span></h3>
-                                <span class="badge-neutral" id="newsCountBadge">0 Headlines</span>
+                                <h3 class="box-title"><i class="fa-solid fa-newspaper text-accent"></i> <span>Arus Berita Live &amp; Sentimen VADER</span></h3>
+                                <span class="badge-neutral" id="newsCountBadge">0 Berita</span>
                             </div>
                             <div class="news-list" id="newsGrid"></div>
                         </div>
 
                         <div class="content-box">
                             <div class="box-header">
-                                <h3 class="box-title"><i class="fa-solid fa-scale-balanced text-accent"></i> <span>Regulatory Audit Summary</span></h3>
-                                <span class="badge-neutral">Basel III Standard</span>
+                                <h3 class="box-title"><i class="fa-solid fa-scale-balanced text-accent"></i> <span>Ringkasan Audit Kepatuhan</span></h3>
+                                <span class="badge-neutral">Standar Basel III</span>
                             </div>
                             <div class="table-wrapper desktop-table-view">
                                 <table class="audit-table">
                                     <thead>
                                         <tr>
-                                            <th>Metric Parameter</th>
-                                            <th>Empirical Value</th>
-                                            <th>Regulatory Threshold</th>
+                                            <th>Parameter Metrik</th>
+                                            <th>Nilai Empiris</th>
+                                            <th>Ambang Batas Regulasi</th>
                                             <th>Status</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                          <tr>
-                                             <td><strong>Out-of-Sample Violations</strong></td>
+                                             <td><strong>Pelanggaran Out-of-Sample</strong></td>
                                              <td class="mono" id="tblViolations">-- / --</td>
-                                             <td class="mono">5.00% Expected</td>
-                                             <td><span class="table-tag pass" id="tblViolationTag">PASS</span></td>
+                                             <td class="mono">Ekspektasi 5.00%</td>
+                                             <td><span class="table-tag pass" id="tblViolationTag">LULUS</span></td>
                                          </tr>
                                          <tr>
                                              <td><strong>Kupiec POF Likelihood Ratio (LR POF)</strong></td>
                                              <td class="mono" id="tblLrPof">--</td>
                                              <td class="mono">&lt; 3.841 (&chi;&sup2;, df=1)</td>
-                                             <td><span class="table-tag pass">PASS</span></td>
+                                             <td><span class="table-tag pass">LULUS</span></td>
                                          </tr>
                                          <tr>
-                                             <td><strong>Patton QLIKE Loss Score</strong></td>
+                                             <td><strong>Skor Patton QLIKE Loss</strong></td>
                                              <td class="mono">0.5725</td>
-                                             <td class="mono">Minimized</td>
+                                             <td class="mono">Terminimasi</td>
                                              <td><span class="table-tag info">OPTIMAL</span></td>
                                          </tr>
                                          <tr>
                                              <td><strong>EVT Extreme Volatility Cap</strong></td>
                                              <td class="mono" id="tblEvtCap">69.26%</td>
-                                             <td class="mono">99.5th Percentile</td>
-                                             <td><span class="table-tag pass">ACTIVE</span></td>
+                                             <td class="mono">Persentil ke-99.5</td>
+                                             <td><span class="table-tag pass">AKTIF</span></td>
                                          </tr>
                                     </tbody>
                                 </table>
@@ -323,34 +367,34 @@
                                 <div class="mobile-data-card">
                                     <div class="card-main-info">
                                         <div class="card-header-row">
-                                            <span class="card-item-title">Out-of-Sample Violations</span>
+                                            <span class="card-item-title">Pelanggaran Out-of-Sample</span>
                                             <div class="card-header-badges">
-                                                <span class="table-tag pass" id="tblViolationTagMobile">PASS</span>
+                                                <span class="table-tag pass" id="tblViolationTagMobile">LULUS</span>
                                             </div>
                                         </div>
                                         <div class="card-sub-info">
-                                            <span>OBSERVED: <strong id="tblViolationsMobile">-- / --</strong></span>
+                                            <span>TERAMATI: <strong id="tblViolationsMobile">-- / --</strong></span>
                                             <span class="info-sep">|</span>
-                                            <span>5.00% Expected</span>
+                                            <span>Ekspektasi 5.00%</span>
                                         </div>
                                     </div>
                                     <button class="expand-rincian-btn" onclick="toggleCardDetail(this)">
-                                        <span class="rincian-label">View Details</span>
+                                        <span class="rincian-label">Lihat Rincian</span>
                                         <i class="fa-solid fa-chevron-down rincian-chevron"></i>
                                     </button>
                                     <div class="card-detail-box">
                                         <div class="detail-grid-2col">
                                             <div class="detail-pair">
-                                                <span class="dp-label">Metric Parameter:</span>
-                                                <span class="dp-value">Out-of-Sample Violations</span>
+                                                <span class="dp-label">Parameter Metrik:</span>
+                                                <span class="dp-value">Pelanggaran Out-of-Sample</span>
                                             </div>
                                             <div class="detail-pair">
-                                                <span class="dp-label">Threshold:</span>
-                                                <span class="dp-value mono">5.00% Expected</span>
+                                                <span class="dp-label">Ambang Batas:</span>
+                                                <span class="dp-value mono">Ekspektasi 5.00%</span>
                                             </div>
                                             <div class="detail-pair">
-                                                <span class="dp-label">Audit Standard:</span>
-                                                <span class="dp-value">Basel III Backtest Criteria</span>
+                                                <span class="dp-label">Standar Audit:</span>
+                                                <span class="dp-value">Kriteria Backtest Basel III</span>
                                             </div>
                                         </div>
                                     </div>
@@ -359,29 +403,29 @@
                                 <div class="mobile-data-card">
                                     <div class="card-main-info">
                                         <div class="card-header-row">
-                                            <span class="card-item-title">Kupiec POF LR Stat</span>
+                                            <span class="card-item-title">Statistik Kupiec POF LR</span>
                                             <div class="card-header-badges">
-                                                <span class="table-tag pass">PASS</span>
+                                                <span class="table-tag pass">LULUS</span>
                                             </div>
                                         </div>
                                         <div class="card-sub-info">
                                             <span>LR STAT: <strong id="tblLrPofMobile">--</strong></span>
                                             <span class="info-sep">|</span>
-                                            <span>CRITICAL: &lt; 3.841</span>
+                                            <span>KRITIS: &lt; 3.841</span>
                                         </div>
                                     </div>
                                     <button class="expand-rincian-btn" onclick="toggleCardDetail(this)">
-                                        <span class="rincian-label">View Details</span>
+                                        <span class="rincian-label">Lihat Rincian</span>
                                         <i class="fa-solid fa-chevron-down rincian-chevron"></i>
                                     </button>
                                     <div class="card-detail-box">
                                         <div class="detail-grid-2col">
                                             <div class="detail-pair">
-                                                <span class="dp-label">Statistical Test:</span>
+                                                <span class="dp-label">Uji Statistik:</span>
                                                 <span class="dp-value">Kupiec POF Likelihood Ratio</span>
                                             </div>
                                             <div class="detail-pair">
-                                                <span class="dp-label">Critical Value:</span>
+                                                <span class="dp-label">Nilai Kritis:</span>
                                                 <span class="dp-value mono">&lt; 3.841 (&chi;&sup2;, df=1)</span>
                                             </div>
                                         </div>
@@ -391,34 +435,34 @@
                                 <div class="mobile-data-card">
                                     <div class="card-main-info">
                                         <div class="card-header-row">
-                                            <span class="card-item-title">Patton QLIKE Loss Score</span>
+                                            <span class="card-item-title">Skor Patton QLIKE Loss</span>
                                             <div class="card-header-badges">
                                                 <span class="table-tag info">OPTIMAL</span>
                                             </div>
                                         </div>
                                         <div class="card-sub-info">
-                                            <span>SCORE: <strong>0.5725</strong></span>
+                                            <span>SKOR: <strong>0.5725</strong></span>
                                             <span class="info-sep">|</span>
-                                            <span>Minimized</span>
+                                            <span>Terminimasi</span>
                                         </div>
                                     </div>
                                     <button class="expand-rincian-btn" onclick="toggleCardDetail(this)">
-                                        <span class="rincian-label">View Details</span>
+                                        <span class="rincian-label">Lihat Rincian</span>
                                         <i class="fa-solid fa-chevron-down rincian-chevron"></i>
                                     </button>
                                     <div class="card-detail-box">
                                         <div class="detail-grid-2col">
                                             <div class="detail-pair">
-                                                <span class="dp-label">Metric Parameter:</span>
-                                                <span class="dp-value">Patton QLIKE Loss Score</span>
+                                                <span class="dp-label">Parameter Metrik:</span>
+                                                <span class="dp-value">Skor Patton QLIKE Loss</span>
                                             </div>
                                             <div class="detail-pair">
-                                                <span class="dp-label">Threshold:</span>
-                                                <span class="dp-value mono">Minimized</span>
+                                                <span class="dp-label">Ambang Batas:</span>
+                                                <span class="dp-value mono">Terminimasi</span>
                                             </div>
                                             <div class="detail-pair" style="grid-column: 1 / -1;">
-                                                <span class="dp-label">Audit Standard:</span>
-                                                <span class="dp-value">Out-of-sample volatility loss function (Patton 2011)</span>
+                                                <span class="dp-label">Standar Audit:</span>
+                                                <span class="dp-value">Fungsi loss volatility out-of-sample (Patton 2011)</span>
                                             </div>
                                         </div>
                                     </div>
@@ -429,32 +473,32 @@
                                         <div class="card-header-row">
                                             <span class="card-item-title">EVT Extreme Volatility Cap</span>
                                             <div class="card-header-badges">
-                                                <span class="table-tag pass">ACTIVE</span>
+                                                <span class="table-tag pass">AKTIF</span>
                                             </div>
                                         </div>
                                         <div class="card-sub-info">
                                             <span>CAP: <strong id="tblEvtCapMobile">--</strong></span>
                                             <span class="info-sep">|</span>
-                                            <span>99.5th Percentile</span>
+                                            <span>Persentil ke-99.5</span>
                                         </div>
                                     </div>
                                     <button class="expand-rincian-btn" onclick="toggleCardDetail(this)">
-                                        <span class="rincian-label">View Details</span>
+                                        <span class="rincian-label">Lihat Rincian</span>
                                         <i class="fa-solid fa-chevron-down rincian-chevron"></i>
                                     </button>
                                     <div class="card-detail-box">
                                         <div class="detail-grid-2col">
                                             <div class="detail-pair">
-                                                <span class="dp-label">Metric Parameter:</span>
+                                                <span class="dp-label">Parameter Metrik:</span>
                                                 <span class="dp-value">EVT Extreme Volatility Cap</span>
                                             </div>
                                             <div class="detail-pair">
-                                                <span class="dp-label">Threshold:</span>
-                                                <span class="dp-value mono">99.5th Percentile</span>
+                                                <span class="dp-label">Ambang Batas:</span>
+                                                <span class="dp-value mono">Persentil ke-99.5</span>
                                             </div>
                                             <div class="detail-pair" style="grid-column: 1 / -1;">
-                                                <span class="dp-label">Audit Standard:</span>
-                                                <span class="dp-value">Extreme Value Theory (EVT) Volatility capping threshold</span>
+                                                <span class="dp-label">Standar Audit:</span>
+                                                <span class="dp-value">Ambang batas Extreme Value Theory (EVT) Volatility</span>
                                             </div>
                                         </div>
                                     </div>
@@ -469,51 +513,39 @@
                 <div class="view-panel" id="viewCompliance">
                     <div class="content-box">
                         <div class="box-header">
-                            <h3 class="box-title"><i class="fa-solid fa-certificate text-accent"></i> <span>Basel III Regulatory Compliance Matrix</span></h3>
-                            <button class="secondary-btn" id="btnExportPdf"><i class="fa-solid fa-download"></i> <span>Export PDF Audit</span></button>
+                            <h3 class="box-title"><i class="fa-solid fa-certificate text-accent"></i> <span>Matriks Kepatuhan Regulasi Basel III</span></h3>
+                            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                <button type="button" class="summary-action-btn" id="btnGoModelSpec">
+                                    <span>Lihat Spesifikasi Model</span>
+                                    <i class="fa-solid fa-arrow-right"></i>
+                                </button>
+                                <button class="secondary-btn" id="btnExportPdf"><i class="fa-solid fa-download"></i> <span>Ekspor Audit PDF</span></button>
+                            </div>
                         </div>
-                        <p class="section-desc">Multi-quantile Likelihood Ratio tests evaluated against the Basel Committee Traffic Light System.</p>
+                        <p class="section-desc">Tahap Evaluasi &amp; Pelaporan: pengujian Likelihood Ratio multi-kuantil terhadap sistem Traffic Light Komite Basel untuk memvalidasi keandalan model sebelum laporan audit PDF diterbitkan.</p>
                         
                         <div class="table-wrapper desktop-table-view" style="margin-top: 16px;">
                             <table class="audit-table">
                                 <thead>
                                     <tr>
                                         <th>Confidence Level (1-&alpha;)</th>
-                                        <th>Expected Violation Rate</th>
-                                        <th>Observed Violations</th>
-                                        <th>Observed Rate</th>
-                                        <th>Kupiec POF LR Stat</th>
+                                        <th>Ekspektasi Pelanggaran</th>
+                                        <th>Pelanggaran Teramati</th>
+                                        <th>Tingkat Teramati</th>
+                                        <th>Statistik Kupiec POF LR</th>
                                         <th>p-Value</th>
-                                        <th>Basel Traffic Zone</th>
+                                        <th>Zona Traffic Basel</th>
                                     </tr>
                                 </thead>
                                 <tbody id="complianceMatrixBody">
                                     <tr>
-                                        <td class="mono">90.0%</td>
-                                        <td class="mono">10.00%</td>
-                                        <td class="mono">21 / 205</td>
-                                        <td class="mono">10.24%</td>
-                                        <td class="mono">0.0124</td>
-                                        <td class="mono">0.9112</td>
-                                        <td><span class="table-tag pass">GREEN ZONE</span></td>
-                                    </tr>
-                                    <tr>
-                                        <td class="mono">95.0% (Standard)</td>
-                                        <td class="mono">5.00%</td>
-                                        <td class="mono" id="compViolations95">11 / 205</td>
-                                        <td class="mono" id="compRate95">5.37%</td>
-                                        <td class="mono" id="compLr95">0.0565</td>
-                                        <td class="mono" id="compPval95">0.8122</td>
-                                        <td><span class="table-tag pass" id="compZoneTag95">GREEN ZONE</span></td>
-                                    </tr>
-                                    <tr>
-                                        <td class="mono">99.0% (Stress)</td>
-                                        <td class="mono">1.00%</td>
-                                        <td class="mono">3 / 205</td>
-                                        <td class="mono">1.46%</td>
-                                        <td class="mono">0.3842</td>
-                                        <td class="mono">0.5354</td>
-                                        <td><span class="table-tag pass">GREEN ZONE</span></td>
+                                        <td class="mono">--</td>
+                                        <td class="mono">--</td>
+                                        <td class="mono">--</td>
+                                        <td class="mono">--</td>
+                                        <td class="mono">--</td>
+                                        <td class="mono">--</td>
+                                        <td><span class="table-tag info">--</span></td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -526,41 +558,27 @@
                     <!-- Stress Testing Scenarios Table -->
                     <div class="content-box" style="margin-top: 20px;">
                         <div class="box-header">
-                            <h3 class="box-title"><i class="fa-solid fa-volcano text-accent"></i> <span>Historical Extreme Event Stress Scenarios</span></h3>
-                            <span class="badge-neutral">Hypothetical Shocks</span>
+                            <h3 class="box-title"><i class="fa-solid fa-volcano text-accent"></i> <span>Skenario Stress Testing Kejadian Ekstrem Historis</span></h3>
+                            <span class="badge-neutral">Simulasi Shock Hipotetis</span>
                         </div>
                         <div class="table-wrapper desktop-table-view">
                             <table class="audit-table">
                                 <thead>
                                     <tr>
-                                        <th>Stress Scenario Name</th>
-                                        <th>Simulated Return Shock</th>
-                                        <th>Stressed Volatility Prediction</th>
-                                        <th>Stressed Portfolio Loss ($)</th>
-                                        <th>Capital Reserve Impact</th>
+                                        <th>Nama Skenario Stress</th>
+                                        <th>Simulasi Return Shock</th>
+                                        <th>Prediksi Stressed Volatility</th>
+                                        <th>Estimasi Kerugian Portfolio ($)</th>
+                                        <th>Dampak Cadangan Modal</th>
                                     </tr>
                                 </thead>
                                 <tbody id="stressScenariosBody">
                                     <tr>
-                                        <td><strong>2008 Lehman Liquidity Crunch</strong></td>
-                                        <td class="mono text-danger">-10.00%</td>
-                                        <td class="mono" id="stressVolLehman">48.25%</td>
-                                        <td class="mono text-danger" id="stressLossLehman">-$124,500</td>
-                                        <td><span class="table-tag danger">HIGH STRESS</span></td>
-                                    </tr>
-                                    <tr>
-                                        <td><strong>2020 COVID Market Panic Shock</strong></td>
-                                        <td class="mono text-danger">-12.50%</td>
-                                        <td class="mono" id="stressVolCovid">55.80%</td>
-                                        <td class="mono text-danger" id="stressLossCovid">-$148,200</td>
-                                        <td><span class="table-tag danger">SEVERE STRESS</span></td>
-                                    </tr>
-                                    <tr>
-                                        <td><strong>Crypto Liquidity Deleveraging Shock</strong></td>
-                                        <td class="mono text-danger">-20.00%</td>
-                                        <td class="mono" id="stressLossCrypto">69.26% (EVT Cap)</td>
-                                        <td class="mono text-danger">-$195,000</td>
-                                        <td><span class="table-tag danger">MAX CAP REACHED</span></td>
+                                        <td><strong>Memuat skenario...</strong></td>
+                                        <td class="mono">--</td>
+                                        <td class="mono">--</td>
+                                        <td class="mono">--</td>
+                                        <td><span class="table-tag info">--</span></td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -573,27 +591,39 @@
 
                 <!-- VIEW 3: MODEL SPEC & FEATURE TRANSPARENCY -->
                 <div class="view-panel" id="viewModelSpec">
+                    <div class="exec-summary-card" style="margin-bottom: 16px;">
+                        <div class="exec-summary-header" style="margin-bottom: 0; padding-bottom: 0; border-bottom: none;">
+                            <div class="exec-summary-title-group">
+                                <h2 class="exec-summary-title">Transparansi Modeling &amp; Pemilihan Fitur (CRISP-DM)</h2>
+                                <p class="exec-summary-subtitle">Model LightGBM GBDT dilatih menggunakan 9 fitur historis berjeda waktu (lag t-1) untuk mencegah data leakage dan memprediksi volatility pasar secara non-linear.</p>
+                            </div>
+                            <button type="button" class="summary-action-btn" id="btnGoGuide">
+                                <span>Lihat Panduan Pengguna</span>
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
                     <div class="bottom-grid">
                         
                         <!-- Model Architecture & Parameters -->
                         <div class="content-box">
                             <div class="box-header">
-                                <h3 class="box-title"><i class="fa-solid fa-sliders text-accent"></i> <span>LightGBM Hyperparameters & Setup</span></h3>
+                                <h3 class="box-title"><i class="fa-solid fa-sliders text-accent"></i> <span>Hyperparameter &amp; Konfigurasi LightGBM</span></h3>
                             </div>
                             <div class="table-wrapper desktop-table-view">
                                 <table class="audit-table spec-table">
                                     <thead>
                                         <tr>
                                             <th>Hyperparameter</th>
-                                            <th>Configured Value</th>
-                                            <th>Architectural Function</th>
+                                            <th>Nilai Konfigurasi</th>
+                                            <th>Fungsi Arsitektural</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         <tr>
                                             <td><code>objective</code></td>
                                             <td class="mono">regression</td>
-                                            <td>Mean Squared Error Loss Optimization</td>
+                                            <td>Optimasi Mean Squared Error (MSE) Loss</td>
                                         </tr>
                                         <tr>
                                             <td><code>boosting_type</code></td>
@@ -603,22 +633,22 @@
                                         <tr>
                                             <td><code>n_estimators</code></td>
                                             <td class="mono">150</td>
-                                            <td>Number of Sequential Trees Fitted</td>
+                                            <td>Jumlah Sequential Trees yang Dilatih</td>
                                         </tr>
                                         <tr>
                                             <td><code>learning_rate</code></td>
                                             <td class="mono">0.05</td>
-                                            <td>Step-size Shrinkage Rate</td>
+                                            <td>Laju Penyusutan (Step-size Shrinkage)</td>
                                         </tr>
                                         <tr>
                                             <td><code>num_leaves</code> / <code>max_depth</code></td>
                                             <td class="mono">31 / 6</td>
-                                            <td>Tree Structural Complexity Bounds</td>
+                                            <td>Batas Kompleksitas Struktur Tree</td>
                                         </tr>
                                         <tr>
                                             <td><code>reg_alpha</code> / <code>reg_lambda</code></td>
                                             <td class="mono">0.1 / 1.0</td>
-                                            <td>L1 & L2 Regularization Penalties</td>
+                                            <td>Penalti Regularisasi L1 &amp; L2</td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -635,11 +665,11 @@
                                             </div>
                                         </div>
                                         <div class="card-sub-info">
-                                            <span>FUNCTION: <strong>Mean Squared Error Loss Optimization</strong></span>
+                                            <span>FUNGSI: <strong>Optimasi Mean Squared Error (MSE) Loss</strong></span>
                                         </div>
                                     </div>
                                     <button class="expand-rincian-btn" onclick="toggleCardDetail(this)">
-                                        <span class="rincian-label">View Details</span>
+                                        <span class="rincian-label">Lihat Rincian</span>
                                         <i class="fa-solid fa-chevron-down rincian-chevron"></i>
                                     </button>
                                     <div class="card-detail-box">
@@ -649,12 +679,12 @@
                                                 <span class="dp-value mono">objective</span>
                                             </div>
                                             <div class="detail-pair">
-                                                <span class="dp-label">Configured Value:</span>
+                                                <span class="dp-label">Nilai Konfigurasi:</span>
                                                 <span class="dp-value mono">regression</span>
                                             </div>
                                             <div class="detail-pair" style="grid-column: 1 / -1;">
-                                                <span class="dp-label">Architectural Function:</span>
-                                                <span class="dp-value">Mean Squared Error Loss Optimization</span>
+                                                <span class="dp-label">Fungsi Arsitektural:</span>
+                                                <span class="dp-value">Optimasi Mean Squared Error (MSE) Loss</span>
                                             </div>
                                         </div>
                                     </div>
@@ -669,11 +699,11 @@
                                             </div>
                                         </div>
                                         <div class="card-sub-info">
-                                            <span>FUNCTION: <strong>Gradient Boosted Decision Trees</strong></span>
+                                            <span>FUNGSI: <strong>Gradient Boosted Decision Trees</strong></span>
                                         </div>
                                     </div>
                                     <button class="expand-rincian-btn" onclick="toggleCardDetail(this)">
-                                        <span class="rincian-label">View Details</span>
+                                        <span class="rincian-label">Lihat Rincian</span>
                                         <i class="fa-solid fa-chevron-down rincian-chevron"></i>
                                     </button>
                                     <div class="card-detail-box">
@@ -683,11 +713,11 @@
                                                 <span class="dp-value mono">boosting_type</span>
                                             </div>
                                             <div class="detail-pair">
-                                                <span class="dp-label">Configured Value:</span>
+                                                <span class="dp-label">Nilai Konfigurasi:</span>
                                                 <span class="dp-value mono">gbdt</span>
                                             </div>
                                             <div class="detail-pair" style="grid-column: 1 / -1;">
-                                                <span class="dp-label">Architectural Function:</span>
+                                                <span class="dp-label">Fungsi Arsitektural:</span>
                                                 <span class="dp-value">Gradient Boosted Decision Trees (GBDT)</span>
                                             </div>
                                         </div>
@@ -697,23 +727,23 @@
                                 <div class="mobile-data-card">
                                     <div class="card-main-info">
                                         <div class="card-header-row">
-                                            <span class="card-item-title">n_estimators & learning_rate</span>
+                                            <span class="card-item-title">n_estimators &amp; learning_rate</span>
                                             <div class="card-header-badges">
                                                 <span class="table-tag info">150 / 0.05</span>
                                             </div>
                                         </div>
                                         <div class="card-sub-info">
-                                            <span>Sequential Trees & Step-Size Shrinkage</span>
+                                            <span>Sequential Trees &amp; Step-Size Shrinkage</span>
                                         </div>
                                     </div>
                                     <button class="expand-rincian-btn" onclick="toggleCardDetail(this)">
-                                        <span class="rincian-label">View Details</span>
+                                        <span class="rincian-label">Lihat Rincian</span>
                                         <i class="fa-solid fa-chevron-down rincian-chevron"></i>
                                     </button>
                                     <div class="card-detail-box">
                                         <div class="detail-grid-2col">
                                             <div class="detail-pair">
-                                                <span class="dp-label">Number of Trees:</span>
+                                                <span class="dp-label">Jumlah Trees:</span>
                                                 <span class="dp-value mono">150 Trees</span>
                                             </div>
                                             <div class="detail-pair">
@@ -727,17 +757,17 @@
                                 <div class="mobile-data-card">
                                     <div class="card-main-info">
                                         <div class="card-header-row">
-                                            <span class="card-item-title">num_leaves & max_depth</span>
+                                            <span class="card-item-title">num_leaves &amp; max_depth</span>
                                             <div class="card-header-badges">
                                                 <span class="table-tag info">31 / 6</span>
                                             </div>
                                         </div>
                                         <div class="card-sub-info">
-                                            <span>Tree Structural Complexity Bounds</span>
+                                            <span>Batas Kompleksitas Struktur Tree</span>
                                         </div>
                                     </div>
                                     <button class="expand-rincian-btn" onclick="toggleCardDetail(this)">
-                                        <span class="rincian-label">View Details</span>
+                                        <span class="rincian-label">Lihat Rincian</span>
                                         <i class="fa-solid fa-chevron-down rincian-chevron"></i>
                                     </button>
                                     <div class="card-detail-box">
@@ -748,7 +778,7 @@
                                             </div>
                                             <div class="detail-pair">
                                                 <span class="dp-label">Max Depth:</span>
-                                                <span class="dp-value mono">6 Levels</span>
+                                                <span class="dp-value mono">6 Level</span>
                                             </div>
                                         </div>
                                     </div>
@@ -757,27 +787,27 @@
                                 <div class="mobile-data-card">
                                     <div class="card-main-info">
                                         <div class="card-header-row">
-                                            <span class="card-item-title">reg_alpha & reg_lambda</span>
+                                            <span class="card-item-title">reg_alpha &amp; reg_lambda</span>
                                             <div class="card-header-badges">
                                                 <span class="table-tag info">0.1 / 1.0</span>
                                             </div>
                                         </div>
                                         <div class="card-sub-info">
-                                            <span>L1 & L2 Regularization Penalties</span>
+                                            <span>Penalti Regularisasi L1 &amp; L2</span>
                                         </div>
                                     </div>
                                     <button class="expand-rincian-btn" onclick="toggleCardDetail(this)">
-                                        <span class="rincian-label">View Details</span>
+                                        <span class="rincian-label">Lihat Rincian</span>
                                         <i class="fa-solid fa-chevron-down rincian-chevron"></i>
                                     </button>
                                     <div class="card-detail-box">
                                         <div class="detail-grid-2col">
                                             <div class="detail-pair">
-                                                <span class="dp-label">L1 Regularization:</span>
+                                                <span class="dp-label">Regularisasi L1:</span>
                                                 <span class="dp-value mono">0.1</span>
                                             </div>
                                             <div class="detail-pair">
-                                                <span class="dp-label">L2 Regularization:</span>
+                                                <span class="dp-label">Regularisasi L2:</span>
                                                 <span class="dp-value mono">1.0</span>
                                             </div>
                                         </div>
@@ -789,8 +819,8 @@
                         <!-- Feature Importance Visualizer -->
                         <div class="content-box">
                             <div class="box-header">
-                                <h3 class="box-title"><i class="fa-solid fa-chart-bar text-accent"></i> <span>Predictor Feature Gain Importance</span></h3>
-                                <span class="badge-neutral">9 Features</span>
+                                <h3 class="box-title"><i class="fa-solid fa-chart-bar text-accent"></i> <span>Gain Feature Importance Prediktor</span></h3>
+                                <span class="badge-neutral">9 Fitur</span>
                             </div>
                             <div class="importance-chart-viewport">
                                 <canvas id="importanceChart"></canvas>
@@ -804,17 +834,17 @@
                 <div class="view-panel" id="viewGuide">
                     <div class="content-box">
                         <div class="box-header">
-                            <h3 class="box-title"><i class="fa-solid fa-book-open text-accent"></i> <span>Beginner Market Risk Glossary & Guide</span></h3>
-                            <span class="badge-neutral">Quick Guide</span>
+                            <h3 class="box-title"><i class="fa-solid fa-book-open text-accent"></i> <span>Glosarium &amp; Panduan Risiko Pasar</span></h3>
+                            <span class="badge-neutral">Panduan Cepat</span>
                         </div>
-                        <p class="section-desc">Simple explanations for the 4 core concepts used in this risk terminal without complex econometric formulas.</p>
+                        <p class="section-desc">Penjelasan ringkas 4 konsep utama pada terminal risiko ini tanpa rumus ekonometrika yang rumit.</p>
                         <div class="glossary-grid" style="margin-top: 16px;">
                             <div class="glossary-card">
                                 <div class="glossary-header">
                                     <div class="glossary-icon text-accent"><i class="fa-solid fa-wave-square"></i></div>
                                     <strong>1. Volatility</strong>
                                 </div>
-                                <p><strong>What does it mean?</strong><br>How fast and how drastically an asset price swings up and down.<br><br><strong>Analogy:</strong><br>Like weather. Low volatility is a calm sunny day (stable prices); high volatility is a thunderstorm (wild price swings).</p>
+                                <p><strong>Apa artinya?</strong><br>Seberapa cepat dan drastis harga suatu aset berfluktuasi naik dan turun.<br><br><strong>Analogi:</strong><br>Seperti cuaca. Volatility rendah ibarat hari cerah yang tenang (harga stabil); volatility tinggi ibarat badai petir (pergerakan harga sangat liar).</p>
                             </div>
 
                             <div class="glossary-card alert-border">
@@ -822,23 +852,23 @@
                                     <div class="glossary-icon text-danger"><i class="fa-solid fa-shield-cat"></i></div>
                                     <strong>2. Value-at-Risk (VaR 95%)</strong>
                                 </div>
-                                <p><strong>What does it mean?</strong><br>The estimated maximum dollar loss your portfolio could suffer tomorrow under normal market conditions with 95% certainty.<br><br><strong>Analogy:</strong><br>If your VaR 95% is $20,000, there is a 95 out of 100 day guarantee your daily loss won't exceed $20,000.</p>
+                                <p><strong>Apa artinya?</strong><br>Estimasi batas maksimum kerugian dolar yang mungkin dialami portfolio Anda esok hari dalam kondisi pasar normal dengan tingkat keyakinan 95%.<br><br><strong>Analogi:</strong><br>Jika VaR 95% Anda adalah $20,000, artinya terdapat jaminan 95 dari 100 hari bahwa kerugian harian Anda tidak akan melebihi $20,000.</p>
                             </div>
 
                             <div class="glossary-card alert-border">
                                 <div class="glossary-header">
                                     <div class="glossary-icon text-danger"><i class="fa-solid fa-volcano"></i></div>
-                                    <strong>3. Expected Shortfall (ES)</strong>
+                                    <strong>3. Expected Shortfall (ES / CVaR)</strong>
                                 </div>
-                                <p><strong>What does it mean?</strong><br>The average loss if a worst-case crisis (the remaining 5% extreme condition) actually happens beyond your VaR.<br><br><strong>Analogy:</strong><br>If VaR is your 'umbrella limit', ES tells you how wet you get if a hurricane breaks your umbrella.</p>
+                                <p><strong>Apa artinya?</strong><br>Rata-rata kerugian yang diperkirakan terjadi apabila skenario krisis terburuk (kondisi ekstrem 5% sisanya) benar-benar melampaui batas VaR Anda.<br><br><strong>Analogi:</strong><br>Jika VaR adalah 'batas kekuatan payung', maka ES memberi tahu seberapa basah Anda jika badai merusak payung tersebut.</p>
                             </div>
 
                             <div class="glossary-card">
                                 <div class="glossary-header">
                                     <div class="glossary-icon text-success"><i class="fa-solid fa-building-columns"></i></div>
-                                    <strong>4. Kupiec POF Test (Basel III)</strong>
+                                    <strong>4. Uji Kupiec POF (Basel III)</strong>
                                 </div>
-                                <p><strong>What does it mean?</strong><br>A health and accuracy check required by international banking regulators.<br><br><strong>Analogy:</strong><br>Like a vehicle safety certificate. Passing into the Green Zone proves the risk AI model is accurate and trustworthy.</p>
+                                <p><strong>Apa artinya?</strong><br>Uji kelayakan dan akurasi model yang diwajibkan oleh regulator perbankan internasional.<br><br><strong>Analogi:</strong><br>Seperti sertifikat uji laik jalan kendaraan. Masuk ke dalam Green Zone membuktikan bahwa model AI risiko ini akurat dan dapat diandalkan.</p>
                             </div>
                         </div>
                     </div>
@@ -863,11 +893,11 @@
     <nav class="mobile-bottom-nav" id="mobileBottomNav">
         <button class="mobile-nav-item active" data-view="analytics">
             <i class="fa-solid fa-chart-pie"></i>
-            <span>Risk Analytics</span>
+            <span>Analitik Risiko</span>
         </button>
         <button class="mobile-nav-item" data-view="compliance">
             <i class="fa-solid fa-file-contract"></i>
-            <span>Compliance</span>
+            <span>Kepatuhan</span>
         </button>
         <button class="mobile-nav-item" data-view="modelspec">
             <i class="fa-solid fa-microchip"></i>
@@ -875,7 +905,7 @@
         </button>
         <button class="mobile-nav-item" data-view="guide">
             <i class="fa-solid fa-circle-question"></i>
-            <span>Beginner Guide</span>
+            <span>Panduan</span>
         </button>
     </nav>
 
@@ -885,21 +915,21 @@
             <div class="modal-header">
                 <div class="modal-title-group">
                     <i id="modalIcon" class="fa-solid fa-circle-info modal-title-icon"></i>
-                    <h3 class="modal-title" id="modalTitle">Metric Explanation</h3>
+                    <h3 class="modal-title" id="modalTitle">Penjelasan Metrik</h3>
                 </div>
-                <button class="modal-close-btn" id="modalCloseBtn" aria-label="Close dialog">
+                <button class="modal-close-btn" id="modalCloseBtn" aria-label="Tutup dialog">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
             <div class="modal-body">
-                <p id="modalBodyText">Detailed explanation of the metric...</p>
+                <p id="modalBodyText">Penjelasan detail mengenai metrik...</p>
                 <div class="modal-insight-box">
                     <i class="fa-solid fa-lightbulb modal-insight-icon"></i>
-                    <p id="modalDynamicInsight">Dynamic plain language summary will load here...</p>
+                    <p id="modalDynamicInsight">Ringkasan insight dinamis akan dimuat di sini...</p>
                 </div>
             </div>
             <div class="modal-footer">
-                <button class="primary-btn" id="modalOkBtn" style="margin-top: 0; width: auto; padding: 0 24px;">Got It</button>
+                <button class="primary-btn" id="modalOkBtn" style="margin-top: 0; width: auto; padding: 0 24px;">Mengerti</button>
             </div>
         </div>
     </div>
@@ -911,17 +941,17 @@
                 <i class="fa-solid fa-shield-halved"></i>
             </div>
             <div class="pwa-banner-text">
-                <strong>Install Risk Engine</strong>
-                <span>Add to home screen for faster access</span>
+                <strong>Pasang Risk Engine</strong>
+                <span>Tambahkan ke layar utama untuk akses lebih cepat</span>
             </div>
         </div>
         <div class="pwa-banner-actions">
-            <button class="pwa-banner-dismiss" id="pwaDismissBtn">Not Now</button>
-            <button class="pwa-banner-install" id="pwaInstallBtn"><i class="fa-solid fa-download"></i> Install</button>
+            <button class="pwa-banner-dismiss" id="pwaDismissBtn">Nanti Saja</button>
+            <button class="pwa-banner-install" id="pwaInstallBtn"><i class="fa-solid fa-download"></i> Pasang</button>
         </div>
     </div>
 
     <!-- Application JavaScript -->
-    <script src="/static/js/app.js?v=2.8.0"></script>
+    <script src="/static/js/app.js?v=2.9.1"></script>
 </body>
 </html>

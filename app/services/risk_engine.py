@@ -216,34 +216,34 @@ class RiskEngineService:
         if self.model is None or base_features_df.empty:
             return [
                 {
-                    "scenario_name": "2008 Lehman Liquidity Crunch",
+                    "scenario_name": "Krisis Likuiditas Lehman 2008",
                     "simulated_return_shock_pct": -10.0,
                     "stressed_volatility_pct": round(min(latest_pred_vol_annual * 2.2, self.evt_cap_threshold) * 100, 2),
                     "stressed_loss_usd": round(portfolio_value * 0.10 * 1.25, 2),
-                    "capital_impact": "HIGH STRESS"
+                    "capital_impact": "STRESS TINGGI"
                 },
                 {
-                    "scenario_name": "2020 COVID Market Panic Shock",
+                    "scenario_name": "Kepanikan Pasar COVID 2020",
                     "simulated_return_shock_pct": -12.5,
                     "stressed_volatility_pct": round(min(latest_pred_vol_annual * 2.8, self.evt_cap_threshold) * 100, 2),
                     "stressed_loss_usd": round(portfolio_value * 0.125 * 1.25, 2),
-                    "capital_impact": "SEVERE STRESS"
+                    "capital_impact": "STRESS PARAH"
                 },
                 {
-                    "scenario_name": "Crypto Liquidity Deleveraging Shock",
+                    "scenario_name": "Deleveraging Likuiditas Crypto",
                     "simulated_return_shock_pct": -20.0,
                     "stressed_volatility_pct": round(self.evt_cap_threshold * 100, 2),
                     "stressed_loss_usd": round(portfolio_value * 0.20 * 1.25, 2),
-                    "capital_impact": "MAX CAP REACHED"
+                    "capital_impact": "BATAS MAKSIMUM"
                 }
             ]
 
         latest_feat = base_features_df[self.feature_cols].iloc[-1:].copy()
         
         scenarios_config = [
-            {"name": "2008 Lehman Liquidity Crunch", "return_shock": -0.10, "vol_mult": 2.5, "impact": "HIGH STRESS"},
-            {"name": "2020 COVID Market Panic Shock", "return_shock": -0.125, "vol_mult": 3.0, "impact": "SEVERE STRESS"},
-            {"name": "Crypto Liquidity Deleveraging Shock", "return_shock": -0.20, "vol_mult": 4.0, "impact": "MAX CAP REACHED"}
+            {"name": "Krisis Likuiditas Lehman 2008", "return_shock": -0.10, "vol_mult": 2.5, "impact": "STRESS TINGGI"},
+            {"name": "Kepanikan Pasar COVID 2020", "return_shock": -0.125, "vol_mult": 3.0, "impact": "STRESS PARAH"},
+            {"name": "Deleveraging Likuiditas Crypto", "return_shock": -0.20, "vol_mult": 4.0, "impact": "BATAS MAKSIMUM"}
         ]
         
         results = []
@@ -283,7 +283,7 @@ class RiskEngineService:
         
         levels = [
             {"conf": 0.90, "label": "90.0%"},
-            {"conf": 0.95, "label": "95.0% (Standard)"},
+            {"conf": 0.95, "label": "95.0% (Standar)"},
             {"conf": 0.99, "label": "99.0% (Stress)"}
         ]
         

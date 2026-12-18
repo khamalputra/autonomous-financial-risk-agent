@@ -78,8 +78,8 @@ class PDFReportGenerator:
 
         # Document Header Banner with Brand Shield Logo
         header_text = [
-            Paragraph("INSTITUTIONAL MARKET RISK COMPLIANCE AUDIT", title_style),
-            Paragraph(f"Basel III Regulatory Backtesting & Value-at-Risk Audit • Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S UTC')}", subtitle_style)
+            Paragraph("AUDIT KEPATUHAN RISIKO PASAR INSTITUSIONAL", title_style),
+            Paragraph(f"Backtesting Regulasi Basel III & Audit Value-at-Risk • Dibuat: {datetime.now().strftime('%Y-%m-%d %H:%M:%S UTC')}", subtitle_style)
         ]
 
         logo_path = os.path.join(settings.BASE_DIR, "static", "icons", "icon-192.png")
@@ -101,12 +101,12 @@ class PDFReportGenerator:
         elements.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor('#2563EB'), spaceAfter=14))
 
         # Executive Summary Table
-        elements.append(Paragraph("1. EXECUTIVE PARAMETERS & PORTFOLIO TARGET", section_heading))
+        elements.append(Paragraph("1. PARAMETER EKSEKUTIF & TARGET PORTFOLIO", section_heading))
         
         summary_data = [
-            [Paragraph("Target Asset Symbol", body_style), Paragraph(str(risk_data.get('ticker')), mono_style), Paragraph("Basel III Traffic Zone", body_style), Paragraph(f"<b>{risk_data.get('basel_zone')} ZONE</b>", mono_style)],
-            [Paragraph("Portfolio Capital Value", body_style), Paragraph(f"${risk_data.get('portfolio_value'):,.2f}", mono_style), Paragraph("Kupiec POF p-Value", body_style), Paragraph(f"{risk_data.get('kupiec_p_value'):.4f}", mono_style)],
-            [Paragraph("VaR Confidence Level", body_style), Paragraph(f"{risk_data.get('confidence_level') * 100:.1f}%", mono_style), Paragraph("EVT Volatility Cap", body_style), Paragraph(f"{risk_data.get('evt_cap_threshold') * 100:.2f}%", mono_style)]
+            [Paragraph("Simbol Aset Target", body_style), Paragraph(str(risk_data.get('ticker')), mono_style), Paragraph("Zona Traffic Basel III", body_style), Paragraph(f"<b>{risk_data.get('basel_zone')} ZONE</b>", mono_style)],
+            [Paragraph("Nilai Modal Portfolio", body_style), Paragraph(f"${risk_data.get('portfolio_value'):,.2f}", mono_style), Paragraph("p-Value Kupiec POF", body_style), Paragraph(f"{risk_data.get('kupiec_p_value'):.4f}", mono_style)],
+            [Paragraph("Confidence Level VaR", body_style), Paragraph(f"{risk_data.get('confidence_level') * 100:.1f}%", mono_style), Paragraph("Batas EVT Volatility Cap", body_style), Paragraph(f"{risk_data.get('evt_cap_threshold') * 100:.2f}%", mono_style)]
         ]
 
         t_summary = Table(summary_data, colWidths=[130, 140, 130, 140])
@@ -120,13 +120,13 @@ class PDFReportGenerator:
         elements.append(Spacer(1, 10))
 
         # Key Risk Metrics Table
-        elements.append(Paragraph("2. QUANTITATIVE RISK METRICS (1-DAY HORIZON)", section_heading))
+        elements.append(Paragraph("2. METRIK RISIKO KUANTITATIF (HORIZON 1 HARI)", section_heading))
 
         metrics_data = [
-            ["Metric Name", "Mathematical Specification", "Value (%)", "Capital Amount ($)"],
-            ["Predicted Volatility (5D)", "LightGBM + EVT Capping", f"{risk_data.get('predicted_volatility_annualized') * 100:.2f}%", "-"],
-            ["Value-at-Risk (1D VaR)", "Filtered Historical Sim (FHS)", f"{risk_data.get('daily_var_pct'):.2f}%", f"${risk_data.get('daily_var_usd'):,.2f}"],
-            ["Expected Shortfall (1D ES)", "Artzner Coherent Tail Loss", f"{risk_data.get('daily_es_pct'):.2f}%", f"${risk_data.get('daily_es_usd'):,.2f}"]
+            ["Nama Metrik", "Spesifikasi Matematis", "Nilai (%)", "Nilai Modal ($)"],
+            ["Prediksi Volatility (5D)", "LightGBM + EVT Capping", f"{risk_data.get('predicted_volatility_annualized') * 100:.2f}%", "-"],
+            ["Value-at-Risk (VaR 1D)", "Filtered Historical Sim (FHS)", f"{risk_data.get('daily_var_pct'):.2f}%", f"${risk_data.get('daily_var_usd'):,.2f}"],
+            ["Expected Shortfall (ES 1D)", "Artzner Coherent Tail Loss", f"{risk_data.get('daily_es_pct'):.2f}%", f"${risk_data.get('daily_es_usd'):,.2f}"]
         ]
 
         t_metrics = Table(metrics_data, colWidths=[140, 160, 100, 140])
@@ -143,14 +143,14 @@ class PDFReportGenerator:
         elements.append(Spacer(1, 10))
 
         # Regulatory Compliance & Backtesting Table
-        elements.append(Paragraph("3. BASEL III KUPIEC POF BACKTESTING MATRIX", section_heading))
+        elements.append(Paragraph("3. MATRIKS BACKTESTING KUPIEC POF BASEL III", section_heading))
 
         backtest_data = [
-            ["Backtest Parameter", "Empirical Result", "Regulatory Threshold", "Compliance Status"],
-            ["Total Historical Sample", f"{risk_data.get('total_observations')} Trading Days", ">= 250 Days (Basel III)", "PASS"],
-            ["Out-of-Sample Violations", f"{risk_data.get('var_violations')} Breaches ({risk_data.get('observed_violation_rate'):.2f}%)", "5.00% Expected Rate", "PASS"],
-            ["Kupiec LR POF Statistic", f"{risk_data.get('kupiec_pof_stat'):.4f}", "< 3.841 (Chi-Square df=1)", "PASS"],
-            ["Kupiec Test p-Value", f"{risk_data.get('kupiec_p_value'):.4f}", "> 0.05 (Non-Rejection)", "PASS (Green Zone)"]
+            ["Parameter Backtest", "Hasil Empiris", "Ambang Batas Regulasi", "Status Kepatuhan"],
+            ["Total Sampel Historis", f"{risk_data.get('total_observations')} Hari Perdagangan", ">= 250 Hari (Basel III)", "LULUS"],
+            ["Pelanggaran Out-of-Sample", f"{risk_data.get('var_violations')} Pelanggaran ({risk_data.get('observed_violation_rate'):.2f}%)", "Ekspektasi 5.00%", "LULUS"],
+            ["Statistik Kupiec LR POF", f"{risk_data.get('kupiec_pof_stat'):.4f}", "< 3.841 (Chi-Square df=1)", "LULUS"],
+            ["p-Value Uji Kupiec", f"{risk_data.get('kupiec_p_value'):.4f}", "> 0.05 (Non-Rejection)", "LULUS (Green Zone)"]
         ]
 
         t_backtest = Table(backtest_data, colWidths=[150, 130, 140, 120])
@@ -168,15 +168,15 @@ class PDFReportGenerator:
 
         # Formal Institutional Certificate & Sign-off Stamp
         cert_text = Paragraph(
-            "<b>OFFICIAL REGULATORY COMPLIANCE CERTIFICATION:</b><br/>"
-            "This document certifies that the quantitative market risk models, volatility peramalan equations, and Filtered Historical Simulation (FHS) Value-at-Risk limits generated by the Autonomous Financial Risk Intelligence Engine comply with Basel Committee on Banking Supervision (BCBS) standards. The model has passed the Kupiec POF Likelihood Ratio test at a 95% confidence level.",
+            "<b>SERTIFIKASI KEPATUHAN REGULASI RESMI:</b><br/>"
+            "Dokumen ini menyatakan bahwa model risiko pasar kuantitatif, persamaan forecasting volatility, dan batas Value-at-Risk Filtered Historical Simulation (FHS) yang dihasilkan oleh Autonomous Financial Risk Intelligence Engine telah memenuhi standar Basel Committee on Banking Supervision (BCBS). Model telah lulus uji Kupiec POF Likelihood Ratio pada confidence level 95%.",
             body_style
         )
         elements.append(cert_text)
         elements.append(Spacer(1, 10))
         elements.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor('#E2E8F0'), spaceAfter=10))
         
-        footer_text = Paragraph("Autonomous Financial Risk Intelligence Agent v1.2 • Confidential & Proprietary Regulatory Document", subtitle_style)
+        footer_text = Paragraph("Autonomous Financial Risk Intelligence Agent v1.2 • Dokumen Regulasi Rahasia &amp; Eksklusif", subtitle_style)
         elements.append(footer_text)
 
         doc.build(elements)

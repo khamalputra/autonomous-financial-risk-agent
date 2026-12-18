@@ -87,20 +87,32 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    function switchView(viewName) {
+    function switchView(viewName, updateHash = true) {
+        const validViews = ['analytics', 'compliance', 'modelspec', 'guide'];
+        const target = validViews.includes(viewName) ? viewName : 'analytics';
+
         document.querySelectorAll('[data-view]').forEach(el => {
-            el.classList.toggle('active', el.getAttribute('data-view') === viewName);
+            el.classList.toggle('active', el.getAttribute('data-view') === target);
         });
 
-        if (viewRiskAnalytics) viewRiskAnalytics.classList.toggle('active', viewName === 'analytics');
-        if (viewCompliance) viewCompliance.classList.toggle('active', viewName === 'compliance');
-        if (viewModelSpec) viewModelSpec.classList.toggle('active', viewName === 'modelspec');
-        if (viewGuide) viewGuide.classList.toggle('active', viewName === 'guide');
+        if (viewRiskAnalytics) viewRiskAnalytics.classList.toggle('active', target === 'analytics');
+        if (viewCompliance) viewCompliance.classList.toggle('active', target === 'compliance');
+        if (viewModelSpec) viewModelSpec.classList.toggle('active', target === 'modelspec');
+        if (viewGuide) viewGuide.classList.toggle('active', target === 'guide');
 
-        if (viewName === 'modelspec' && !importanceChart) {
+        if (updateHash && window.location.hash !== `#${target}`) {
+            history.pushState(null, '', `#${target}`);
+        }
+
+        if (target === 'modelspec' && !importanceChart) {
             renderImportanceChart();
         }
     }
+
+    window.addEventListener('hashchange', () => {
+        const hashView = window.location.hash.replace('#', '');
+        if (hashView) switchView(hashView, false);
+    });
 
     // Segmented Control click handler
     segBtns.forEach(btn => {
@@ -144,9 +156,12 @@ document.addEventListener('DOMContentLoaded', () => {
     async function runRiskScan() {
         const refreshIcon = document.querySelector('.icon-btn i.fa-rotate');
         if (refreshIcon) refreshIcon.classList.add('fa-spin');
+        const errorBanner = document.getElementById('apiErrorBanner');
+        const errorText = document.getElementById('apiErrorText');
+        if (errorBanner) errorBanner.style.display = 'none';
         
         const ticker = tickerSelect ? tickerSelect.value : 'AAPL';
-        showLoader(true, `Analyzing Market Risk for ${ticker}...`, 'Running LightGBM Volatility Model & Sentiment Scoring');
+        showLoader(true, `Menganalisis Risiko Pasar untuk ${ticker}...`, 'Menjalankan Model Volatility LightGBM & Scoring Sentimen');
 
         let portfolioValue = 1000000;
         if (portfolioInput && portfolioInput.value) {
@@ -184,11 +199,18 @@ document.addEventListener('DOMContentLoaded', () => {
             renderChart(data, activeTab);
             renderNews(data.recent_news);
 
-            // Switch view automatically to Risk Analytics
-            switchView('analytics');
+            // Switch view automatically to Risk Analytics (preserve hash if already on a valid tab)
+            const currentHash = window.location.hash.replace('#', '');
+            switchView(currentHash || 'analytics', !currentHash);
 
         } catch (err) {
             console.error("Risk scan failed:", err);
+            if (errorBanner) {
+                if (errorText) {
+                    errorText.textContent = `Gagal memuat analisis risiko untuk ${ticker} (${err.message}). Pastikan server backend aktif.`;
+                }
+                errorBanner.style.display = 'flex';
+            }
         } finally {
             showLoader(false);
             const refreshIcon = document.querySelector('.icon-btn i.fa-rotate');
@@ -198,6 +220,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (btnScan) btnScan.addEventListener('click', runRiskScan);
     if (btnExportPdf) btnExportPdf.addEventListener('click', exportPdfReport);
+    const btnGoCompliance = document.getElementById('btnGoCompliance');
+    if (btnGoCompliance) btnGoCompliance.addEventListener('click', () => switchView('compliance'));
+    const btnGoModelSpec = document.getElementById('btnGoModelSpec');
+    if (btnGoModelSpec) btnGoModelSpec.addEventListener('click', () => switchView('modelspec'));
+    const btnGoGuide = document.getElementById('btnGoGuide');
+    if (btnGoGuide) btnGoGuide.addEventListener('click', () => switchView('guide'));
 
     // Initial Load
     runRiskScan();
@@ -210,18 +238,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const confPct = ((data.confidence_level || 0.95) * 100).toFixed(0);
 
         if (interpVolText) {
-            interpVolText.textContent = `Asset ${data.ticker} is projected to experience ${volPct}% annual price volatility. This indicates ${volPct > 35 ? 'high market volatility' : 'moderate/stable price action'}.`;
+            interpVolText.textContent = `Aset ${data.ticker} diproyeksikan mengalami volatility harga tahunan sebesar ${volPct}%. Ini mengindikasikan ${volPct > 35 ? 'volatility pasar yang tinggi' : 'pergerakan harga yang moderat/stabil'}.`;
         }
         if (interpVarText) {
-            interpVarText.textContent = `With $${(data.portfolio_value || 1000000).toLocaleString('en-US')} capital, there is ${confPct}% certainty that your 1-day loss won't exceed ${varUsd}. In extreme crisis events (worst 5%), expected tail loss averages ${esUsd}.`;
+            interpVarText.textContent = `Dengan modal $${(data.portfolio_value || 1000000).toLocaleString('en-US')}, terdapat keyakinan ${confPct}% bahwa kerugian 1 hari Anda tidak akan melebihi ${varUsd}. Pada kondisi krisis ekstrem (5% terburuk), rata-rata tail loss mencapai ${esUsd}.`;
         }
         if (interpBaselText) {
-            interpBaselText.textContent = `The forecast model is certified in the Basel III GREEN ZONE (p = ${(data.kupiec_p_value || 0.85).toFixed(4)} > 0.05). This confirms high predictive reliability under global banking standards.`;
+            interpBaselText.textContent = `Model forecast tersertifikasi dalam Basel III GREEN ZONE (p = ${(data.kupiec_p_value || 0.85).toFixed(4)} > 0.05). Ini mengonfirmasi keandalan prediksi yang tinggi sesuai standar perbankan global.`;
         }
     }
 
     async function exportPdfReport() {
-        showLoader(true, 'Generating PDF Audit Report...', 'Formatting Institutional Executive Summary & Compliance Data');
+        showLoader(true, 'Menyusun Laporan Audit PDF...', 'Memformat Ringkasan Eksekutif & Data Kepatuhan Institusional');
         const ticker = tickerSelect ? tickerSelect.value : 'AAPL';
         const portfolioValue = portfolioRange ? parseFloat(portfolioRange.value) : 1000000.0;
         const confidenceLevel = confidenceSelect ? parseFloat(confidenceSelect.value) : 0.95;
@@ -253,7 +281,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         } catch (err) {
             console.error("PDF Export failed:", err);
-            alert("Failed to export PDF audit report: " + err.message);
+            alert("Gagal mengekspor laporan audit PDF: " + err.message);
         } finally {
             showLoader(false);
         }
@@ -262,7 +290,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateKPIs(data) {
         if (!data) return;
         if (kpiVol) kpiVol.textContent = (data.predicted_volatility_annualized * 100).toFixed(2) + '%';
-        if (kpiVolDaily) kpiVolDaily.textContent = `Daily: ${(data.predicted_volatility_daily * 100).toFixed(2)}%`;
+        if (kpiVolDaily) kpiVolDaily.textContent = `Harian: ${(data.predicted_volatility_daily * 100).toFixed(2)}%`;
         const capPct = (data.evt_cap_threshold * 100).toFixed(2) + '%';
         if (kpiEvtCap) kpiEvtCap.textContent = `Cap: ${capPct}`;
         if (specEvtCap) specEvtCap.textContent = capPct;
@@ -270,14 +298,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (tblEvtCapMobile) tblEvtCapMobile.textContent = capPct;
 
         if (kpiVar) kpiVar.textContent = '$' + (data.daily_var_usd || 0).toLocaleString('en-US');
-        if (kpiVarPct) kpiVarPct.textContent = `${data.daily_var_pct}% of Portfolio`;
-        if (kpiVarConfTag) kpiVarConfTag.textContent = `${(data.confidence_level * 100).toFixed(0)}% Conf`;
+        if (kpiVarPct) kpiVarPct.textContent = `${data.daily_var_pct}% dari Portfolio`;
+        if (kpiVarConfTag) kpiVarConfTag.textContent = `Conf ${(data.confidence_level * 100).toFixed(0)}%`;
 
         if (kpiEs) kpiEs.textContent = '$' + (data.daily_es_usd || 0).toLocaleString('en-US');
         if (kpiEsPct) kpiEsPct.textContent = `${data.daily_es_pct}% Tail Loss`;
 
         if (kpiKupiec) kpiKupiec.textContent = `p = ${(data.kupiec_p_value || 0.85).toFixed(4)}`;
-        if (kpiBreaches) kpiBreaches.textContent = `${data.var_violations} / ${data.total_observations} Breaches (${data.observed_violation_rate}%)`;
+        if (kpiBreaches) kpiBreaches.textContent = `${data.var_violations} / ${data.total_observations} Pelanggaran (${data.observed_violation_rate}%)`;
 
         const obsText = `${data.var_violations} / ${data.total_observations}`;
         if (tblViolations) tblViolations.textContent = obsText;
@@ -303,17 +331,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const tblViolationTagMobile = document.getElementById('tblViolationTagMobile');
         if (tblViolationTag) {
             if (data.kupiec_p_value > 0.05) {
-                tblViolationTag.textContent = "PASS";
+                tblViolationTag.textContent = "LULUS";
                 tblViolationTag.className = "table-tag pass";
                 if (tblViolationTagMobile) {
-                    tblViolationTagMobile.textContent = "PASS";
+                    tblViolationTagMobile.textContent = "LULUS";
                     tblViolationTagMobile.className = "table-tag pass";
                 }
             } else {
-                tblViolationTag.textContent = "FAIL";
+                tblViolationTag.textContent = "GAGAL";
                 tblViolationTag.className = "table-tag danger";
                 if (tblViolationTagMobile) {
-                    tblViolationTagMobile.textContent = "FAIL";
+                    tblViolationTagMobile.textContent = "GAGAL";
                     tblViolationTagMobile.className = "table-tag danger";
                 }
             }
@@ -363,15 +391,15 @@ document.addEventListener('DOMContentLoaded', () => {
                                     </div>
                                 </div>
                                 <div class="card-sub-info">
-                                    <span>EXP: ${row.expected_violation_rate_pct.toFixed(2)}%</span>
+                                    <span>EKSPEKTASI: ${row.expected_violation_rate_pct.toFixed(2)}%</span>
                                     <span class="info-sep">|</span>
-                                    <span>VIOLATIONS: ${row.observed_violations}</span>
+                                    <span>PELANGGARAN: ${row.observed_violations}</span>
                                     <span class="info-sep">|</span>
                                     <span>LR: ${row.kupiec_lr_stat.toFixed(4)}</span>
                                 </div>
                             </div>
                             <button class="expand-rincian-btn" onclick="toggleCardDetail(this)">
-                                <span class="rincian-label">View Details</span>
+                                <span class="rincian-label">Lihat Rincian</span>
                                 <i class="fa-solid fa-chevron-down rincian-chevron"></i>
                             </button>
                             <div class="card-detail-box">
@@ -381,19 +409,19 @@ document.addEventListener('DOMContentLoaded', () => {
                                         <span class="dp-value mono">${row.confidence_level_label}</span>
                                     </div>
                                     <div class="detail-pair">
-                                        <span class="dp-label">Expected Violation Rate:</span>
+                                        <span class="dp-label">Ekspektasi Pelanggaran:</span>
                                         <span class="dp-value mono">${row.expected_violation_rate_pct.toFixed(2)}%</span>
                                     </div>
                                     <div class="detail-pair">
-                                        <span class="dp-label">Observed Violations:</span>
+                                        <span class="dp-label">Pelanggaran Teramati:</span>
                                         <span class="dp-value mono">${row.observed_violations} (${row.observed_violation_rate_pct.toFixed(2)}%)</span>
                                     </div>
                                     <div class="detail-pair">
-                                        <span class="dp-label">Kupiec LR Stat:</span>
+                                        <span class="dp-label">Statistik Kupiec LR:</span>
                                         <span class="dp-value mono">${row.kupiec_lr_stat.toFixed(4)} (p=${row.p_value.toFixed(4)})</span>
                                     </div>
                                     <div class="detail-pair" style="grid-column: 1 / -1;">
-                                        <span class="dp-label">Basel Traffic Zone:</span>
+                                        <span class="dp-label">Zona Traffic Basel:</span>
                                         <span class="dp-value"><span class="table-tag ${tagClass}">${zLabel}</span></span>
                                     </div>
                                 </div>
@@ -440,17 +468,17 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <div class="card-sub-info">
                                     <span>STRESSED VOL: ${sc.stressed_volatility_pct.toFixed(2)}%</span>
                                     <span class="info-sep">|</span>
-                                    <span>EST LOSS: <strong class="text-danger">${lossFormatted}</strong></span>
+                                    <span>EST. KERUGIAN: <strong class="text-danger">${lossFormatted}</strong></span>
                                 </div>
                             </div>
                             <button class="expand-rincian-btn" onclick="toggleCardDetail(this)">
-                                <span class="rincian-label">View Details</span>
+                                <span class="rincian-label">Lihat Rincian</span>
                                 <i class="fa-solid fa-chevron-down rincian-chevron"></i>
                             </button>
                             <div class="card-detail-box">
                                 <div class="detail-grid-2col">
                                     <div class="detail-pair">
-                                        <span class="dp-label">Scenario Name:</span>
+                                        <span class="dp-label">Nama Skenario:</span>
                                         <span class="dp-value">${sc.scenario_name}</span>
                                     </div>
                                     <div class="detail-pair">
@@ -462,11 +490,11 @@ document.addEventListener('DOMContentLoaded', () => {
                                         <span class="dp-value mono">${sc.stressed_volatility_pct.toFixed(2)}%</span>
                                     </div>
                                     <div class="detail-pair">
-                                        <span class="dp-label">Stressed Loss ($):</span>
+                                        <span class="dp-label">Estimasi Kerugian ($):</span>
                                         <span class="dp-value mono text-danger">${lossFormatted}</span>
                                     </div>
                                     <div class="detail-pair" style="grid-column: 1 / -1;">
-                                        <span class="dp-label">Capital Reserve Impact:</span>
+                                        <span class="dp-label">Dampak Cadangan Modal:</span>
                                         <span class="dp-value"><span class="table-tag danger">${sc.capital_impact}</span></span>
                                     </div>
                                 </div>
@@ -484,7 +512,7 @@ document.addEventListener('DOMContentLoaded', () => {
         card.classList.toggle('expanded');
         const label = btn.querySelector('.rincian-label');
         if (label) {
-            label.textContent = card.classList.contains('expanded') ? 'Hide Details' : 'View Details';
+            label.textContent = card.classList.contains('expanded') ? 'Tutup Rincian' : 'Lihat Rincian';
         }
     };
 
@@ -499,11 +527,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const ticker = tickerSelect ? tickerSelect.value : 'AAPL';
         if (chartMainTitle) {
             if (tabName === 'forecast') {
-                chartMainTitle.textContent = "Volatility Forecast Tracking";
+                chartMainTitle.textContent = "Pelacakan Forecast Volatility";
             } else if (tabName === 'var') {
-                chartMainTitle.textContent = "Filtered Historical Simulation (FHS) VaR Regulatory Backtest";
+                chartMainTitle.textContent = "Backtest Regulasi VaR Filtered Historical Simulation (FHS)";
             } else {
-                chartMainTitle.textContent = `${ticker} Daily Log-Return Dispersion`;
+                chartMainTitle.textContent = `Sebaran Daily Log-Return ${ticker}`;
             }
         }
 
@@ -529,7 +557,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     labels: dates,
                     datasets: [
                         {
-                            label: 'Realized Volatility (30-Day)',
+                            label: 'Realized Volatility (30 Hari)',
                             data: data.time_series.realized_volatility,
                             borderColor: '#8B5CF6',
                             backgroundColor: '#8B5CF6',
@@ -543,7 +571,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             tension: 0.1
                         },
                         {
-                            label: 'LightGBM Predicted Volatility',
+                            label: 'Prediksi Volatility LightGBM',
                             data: data.time_series.predicted_volatility,
                             borderColor: '#C4B5FD',
                             backgroundColor: '#C4B5FD',
@@ -557,7 +585,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             tension: 0.1
                         },
                         {
-                            label: `EVT Cap Boundary (${(data.evt_cap_threshold * 100).toFixed(2)}%)`,
+                            label: `Batas EVT Cap (${(data.evt_cap_threshold * 100).toFixed(2)}%)`,
                             data: Array(dates.length).fill(data.evt_cap_threshold),
                             borderColor: '#F59E0B',
                             backgroundColor: '#F59E0B',
@@ -599,7 +627,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             fill: false
                         },
                         {
-                            label: `FHS ${(data.confidence_level * 100).toFixed(0)}% VaR Boundary`,
+                            label: `Batas VaR FHS ${(data.confidence_level * 100).toFixed(0)}%`,
                             data: data.time_series.var_limits,
                             borderColor: '#EF4444',
                             backgroundColor: '#EF4444',
@@ -612,7 +640,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             fill: false
                         },
                         {
-                            label: 'VaR Breach (Violation)',
+                            label: 'Pelanggaran VaR (Breach)',
                             data: breachData,
                             backgroundColor: '#F87171',
                             borderColor: '#EF4444',
@@ -635,7 +663,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     labels: dates,
                     datasets: [
                         {
-                            label: `${data.ticker} Daily Return`,
+                            label: `Daily Return ${data.ticker}`,
                             data: data.time_series.returns,
                             borderColor: '#8B5CF6',
                             backgroundColor: '#8B5CF6',
@@ -719,7 +747,7 @@ document.addEventListener('DOMContentLoaded', () => {
             data: {
                 labels: features,
                 datasets: [{
-                    label: 'Gain Importance Score',
+                    label: 'Skor Gain Importance',
                     data: gains,
                     backgroundColor: '#5347B9',
                     borderRadius: 4
@@ -781,9 +809,9 @@ document.addEventListener('DOMContentLoaded', () => {
                             if (!rawLabel) return '';
                             const parts = rawLabel.split('-');
                             if (parts.length === 3) {
-                                const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+                                const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
                                 const mIdx = parseInt(parts[1], 10) - 1;
-                                return `📅 Date: ${parts[2]} ${months[mIdx] || parts[1]} ${parts[0]}`;
+                                return `📅 Tanggal: ${parts[2]} ${months[mIdx] || parts[1]} ${parts[0]}`;
                             }
                             return rawLabel;
                         },
@@ -817,7 +845,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             if (!rawLabel) return '';
                             const parts = rawLabel.split('-');
                             if (parts.length === 3) {
-                                const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+                                const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
                                 const mIdx = parseInt(parts[1], 10) - 1;
                                 return `${months[mIdx] || parts[1]} ${parts[2]}`;
                             }
@@ -848,25 +876,25 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!newsGrid) return;
         newsGrid.innerHTML = '';
         if (!newsList || newsList.length === 0) {
-            newsGrid.innerHTML = `<div class="news-item"><div class="news-item-title">No headlines found for this asset.</div></div>`;
-            if (newsCountBadge) newsCountBadge.textContent = '0 Headlines';
+            newsGrid.innerHTML = `<div class="news-item"><div class="news-item-title">Tidak ditemukan berita untuk aset ini.</div></div>`;
+            if (newsCountBadge) newsCountBadge.textContent = '0 Berita';
             return;
         }
 
-        if (newsCountBadge) newsCountBadge.textContent = `${newsList.length} Headlines`;
+        if (newsCountBadge) newsCountBadge.textContent = `${newsList.length} Berita`;
 
         newsList.forEach(item => {
             const card = document.createElement('div');
             card.className = 'news-item';
 
             let sentClass = 'neutral';
-            let sentLabel = 'NEUTRAL';
+            let sentLabel = 'NETRAL';
             if (item.compound > 0.05) {
                 sentClass = 'positive';
-                sentLabel = `POSITIVE (+${item.compound.toFixed(2)})`;
+                sentLabel = `POSITIF (+${item.compound.toFixed(2)})`;
             } else if (item.compound < -0.05) {
                 sentClass = 'negative';
-                sentLabel = `NEGATIVE (${item.compound.toFixed(2)})`;
+                sentLabel = `NEGATIF (${item.compound.toFixed(2)})`;
             }
 
             card.innerHTML = `
@@ -1062,31 +1090,31 @@ document.addEventListener('DOMContentLoaded', () => {
         let iconColorClass = '';
 
         if (metric === 'volatility') {
-            title = 'Predicted Volatility (5-Day)';
-            bodyText = 'Machine predicted price volatility over a 5-day horizon. Higher percentage reflects wider price swings and greater market uncertainty.';
-            insight = `Asset ${data.ticker} is projected to experience ${volPct}% annual price volatility. This indicates ${volPct > 35 ? 'high market volatility' : 'moderate/stable price action'}.`;
+            title = 'Prediksi Volatility (5 Hari)';
+            bodyText = 'Prediksi volatility harga oleh model machine learning untuk horizon 5 hari ke depan. Persentase yang lebih tinggi mencerminkan fluktuasi harga yang lebih lebar dan ketidakpastian pasar yang lebih besar.';
+            insight = `Aset ${data.ticker} diproyeksikan mengalami volatility harga tahunan sebesar ${volPct}%. Ini mengindikasikan ${volPct > 35 ? 'volatility pasar yang tinggi' : 'pergerakan harga yang moderat/stabil'}.`;
             iconClass = 'fa-arrow-trend-up';
             borderClass = '';
             iconColorClass = 'text-accent';
         } else if (metric === 'var') {
-            title = 'Value-at-Risk (1-Day VaR)';
-            bodyText = `Estimated maximum daily loss under normal market conditions at ${confPct}% confidence. This defines the threshold that loss is not expected to exceed.`;
-            insight = `With $${(data.portfolio_value || 1000000).toLocaleString('en-US')} capital, there is ${confPct}% certainty that your 1-day loss won't exceed ${varUsd}. In extreme crisis events (worst 5%), expected tail loss averages ${esUsd}.`;
+            title = 'Value-at-Risk (VaR 1 Hari)';
+            bodyText = `Estimasi kerugian harian maksimum dalam kondisi pasar normal pada confidence level ${confPct}%. Nilai ini mendefinisikan batas kerugian yang diperkirakan tidak akan terlampaui.`;
+            insight = `Dengan modal $${(data.portfolio_value || 1000000).toLocaleString('en-US')}, terdapat keyakinan ${confPct}% bahwa kerugian 1 hari Anda tidak akan melebihi ${varUsd}. Pada kondisi krisis ekstrem (5% terburuk), rata-rata tail loss mencapai ${esUsd}.`;
             iconClass = 'fa-shield-halved';
             borderClass = 'alert-border';
             iconColorClass = 'text-danger';
         } else if (metric === 'es') {
-            title = 'Expected Shortfall (ES)';
-            bodyText = `Average expected loss in extreme tail crisis scenarios beyond the ${confPct}% VaR threshold (the average of the worst 5% of returns). Unlike VaR, ES is a coherent risk measure that accounts for tail severity.`;
-            insight = `If market shocks exceed your VaR limit (${varUsd}), your expected average loss in those tail events is ${esUsd} (${data.daily_es_pct}% of your portfolio).`;
+            title = 'Expected Shortfall (ES / CVaR)';
+            bodyText = `Rata-rata kerugian yang diperkirakan pada skenario krisis ekor distribusi ekstrem (tail crisis) yang melampaui batas VaR ${confPct}% (rata-rata dari 5% return terburuk). Berbeda dengan VaR, ES adalah ukuran risiko koheren yang memperhitungkan tingkat keparahan tail loss.`;
+            insight = `Jika guncangan pasar melampaui batas VaR Anda (${varUsd}), estimasi rata-rata kerugian Anda pada kondisi ekstrem tersebut adalah ${esUsd} (${data.daily_es_pct}% dari portfolio Anda).`;
             iconClass = 'fa-triangle-exclamation';
             borderClass = 'alert-border';
             iconColorClass = 'text-danger';
         } else if (metric === 'basel') {
-            title = 'Model Reliability (Basel III)';
-            bodyText = 'International banking regulatory backtest verifying VaR model accuracy. A p-value greater than 0.05 indicates model validity under Basel III standards.';
+            title = 'Keandalan Model (Basel III)';
+            bodyText = 'Uji backtest regulasi perbankan internasional untuk memverifikasi akurasi model VaR. Nilai p-value lebih besar dari 0.05 menandakan model valid sesuai standar Basel III.';
             const zone = data.basel_zone || 'GREEN';
-            insight = `The forecast model is certified in the Basel III ${zone} ZONE (p = ${(data.kupiec_p_value || 0.85).toFixed(4)} > 0.05). This confirms high predictive reliability under global banking standards.`;
+            insight = `Model forecast tersertifikasi dalam Basel III ${zone} ZONE (p = ${(data.kupiec_p_value || 0.85).toFixed(4)} > 0.05). Ini mengonfirmasi keandalan prediksi yang tinggi sesuai standar perbankan global.`;
             iconClass = 'fa-building-columns';
             borderClass = zone === 'GREEN' ? 'success-border' : (zone === 'YELLOW' ? 'warning-border' : 'alert-border');
             iconColorClass = zone === 'GREEN' ? 'text-success' : (zone === 'YELLOW' ? 'text-warn' : 'text-danger');
