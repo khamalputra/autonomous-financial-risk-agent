@@ -148,7 +148,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Decoupled Hosting Support (Vercel Frontend + Railway Backend)
     const API_BASE_URL = window.location.hostname.includes('vercel.app') 
-        ? 'https://autonomous-financial-risk-agent-production-f734.up.railway.app' 
+        ? 'https://web-production-c4c2db31.up.railway.app' 
         : '';
 
     // API Call Trigger
