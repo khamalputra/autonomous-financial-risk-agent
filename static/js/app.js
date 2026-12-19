@@ -79,6 +79,22 @@ document.addEventListener('DOMContentLoaded', () => {
     let importanceChart = null;
     let cachedRiskData = null;
 
+    const VIEW_PATHS = {
+        analytics: '/',
+        compliance: '/compliance',
+        modelspec: '/model-specs',
+        guide: '/guide'
+    };
+
+    function getViewFromLocation() {
+        const path = window.location.pathname.replace(/\/+$/, '') || '/';
+        const byPath = Object.keys(VIEW_PATHS).find(k => VIEW_PATHS[k] === path);
+        if (byPath) return byPath;
+        const hashView = window.location.hash.replace('#', '');
+        if (VIEW_PATHS[hashView]) return hashView;
+        return 'analytics';
+    }
+
     // View Navigation Switcher for both Desktop Nav Pills & Mobile Bottom Nav Items
     document.querySelectorAll('[data-view]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -87,7 +103,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    function switchView(viewName, updateHash = true) {
+    function switchView(viewName, updateUrl = true) {
         const validViews = ['analytics', 'compliance', 'modelspec', 'guide'];
         const target = validViews.includes(viewName) ? viewName : 'analytics';
 
@@ -100,8 +116,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (viewModelSpec) viewModelSpec.classList.toggle('active', target === 'modelspec');
         if (viewGuide) viewGuide.classList.toggle('active', target === 'guide');
 
-        if (updateHash && window.location.hash !== `#${target}`) {
-            history.pushState(null, '', `#${target}`);
+        const targetPath = VIEW_PATHS[target] || '/';
+        if (updateUrl && (window.location.pathname !== targetPath || window.location.hash)) {
+            history.pushState({ view: target }, '', targetPath);
         }
 
         if (target === 'modelspec' && !importanceChart) {
@@ -109,9 +126,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    window.addEventListener('popstate', () => {
+        switchView(getViewFromLocation(), false);
+    });
+
     window.addEventListener('hashchange', () => {
         const hashView = window.location.hash.replace('#', '');
-        if (hashView) switchView(hashView, false);
+        if (VIEW_PATHS[hashView]) {
+            history.replaceState({ view: hashView }, '', VIEW_PATHS[hashView]);
+            switchView(hashView, false);
+        }
     });
 
     // Segmented Control click handler
@@ -209,9 +233,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 errorBanner.style.display = 'flex';
             }
 
-            // Switch view automatically to Risk Analytics (preserve hash if already on a valid tab)
-            const currentHash = window.location.hash.replace('#', '');
-            switchView(currentHash || 'analytics', !currentHash);
+            // Preserve clean route on initial load / reload
+            const currentView = getViewFromLocation();
+            switchView(currentView, Boolean(window.location.hash));
 
         } catch (err) {
             console.error("Risk scan failed:", err);
@@ -237,7 +261,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnGoGuide = document.getElementById('btnGoGuide');
     if (btnGoGuide) btnGoGuide.addEventListener('click', () => switchView('guide'));
 
-    // Initial Load
+    // Initial Load (immediately activate requested clean route)
+    const initialView = getViewFromLocation();
+    if (window.location.hash && VIEW_PATHS[initialView]) {
+        history.replaceState({ view: initialView }, '', VIEW_PATHS[initialView]);
+    }
+    switchView(initialView, false);
     runRiskScan();
 
     function updateExecutiveInterpreter(data) {

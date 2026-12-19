@@ -54,6 +54,9 @@ async def serve_service_worker():
     return FileResponse(sw_path, media_type="application/javascript", headers={"Cache-Control": "no-cache"})
 
 @app.get("/")
+@app.get("/compliance")
+@app.get("/model-specs")
+@app.get("/guide")
 async def serve_index():
     """Serves the main web dashboard Single Page Application."""
     index_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html")
