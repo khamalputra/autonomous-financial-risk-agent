@@ -1,4 +1,4 @@
-const CACHE_NAME = 'risk-agent-v1.3.3';
+const CACHE_NAME = 'risk-agent-cache-v4';
 
 const CORE_ASSETS = [
   '/',

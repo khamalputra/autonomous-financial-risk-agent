@@ -107,3 +107,12 @@ data/raw/*
 !data/raw/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+
+# Local presentations, recordings, office docs & audit scratch
+*.pptx
+*.mp4
+*.xlsx
+*.docx
+~$*
+.unslop-anything/
+slidedeck.txt
