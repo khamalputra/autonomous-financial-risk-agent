@@ -1,4 +1,4 @@
-# 🛡️ Autonomous Financial & Market Risk Intelligence Agent (v1.3)
+# Autonomous Financial & Market Risk Intelligence Agent (v1.3)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/downloads/)
@@ -11,7 +11,7 @@ An enterprise-grade, autonomous Quantitative Risk Intelligence Terminal designed
 
 ---
 
-## 📌 Executive Summary & Core Value Proposition
+## Executive Summary & Core Value Proposition
 
 Modern financial market risk management requires the synthesis of non-linear asset price dynamics and real-time qualitative sentiment. Traditional parametric volatility models and unadjusted historical simulations underperform during extreme market shocks, leading to capital under-allocation and regulatory penalties.
 
@@ -24,7 +24,7 @@ Modern financial market risk management requires the synthesis of non-linear ass
 
 ---
 
-## 📊 Portfolio Benchmarks & Statistical Diagnostics
+## Portfolio Benchmarks & Statistical Diagnostics
 
 The model is trained chronologically (`80/20` per asset: **4,814 train rows / 1,206 test rows**) across a 4-asset multi-asset portfolio using 5 years of historical data (`2021-12-18` to `2026-12-18`):
 
@@ -39,7 +39,7 @@ The model is trained chronologically (`80/20` per asset: **4,814 train rows / 1,
 
 ---
 
-## 🏗️ System Architecture & Cloud Deployment Topology
+## System Architecture & Cloud Deployment Topology
 
 The application utilizes a fully decoupled architecture with clean History API routes (`/`, `/compliance`, `/model-specs`, `/guide`) for fast inference and executive reporting:
 
@@ -65,7 +65,7 @@ The application utilizes a fully decoupled architecture with clean History API r
 
 ---
 
-## ⚙️ Mathematical & Quantitative Methodologies
+## Mathematical & Quantitative Methodologies
 
 ### 1. Volatility Scaling & LightGBM Regressor
 Daily asset log-returns `r_t = ln(P_t / P_{t-1})` are used to compute rolling sample standard deviation volatility (annualized by `252` trading days for equities and `365` for crypto). LightGBM predicts conditional volatility using a 9-feature matrix, capped at the 99.5th percentile threshold:
@@ -104,7 +104,7 @@ All 9 predictor features are shifted by 1 trading day (`shift(1)`) to enforce ze
 
 ---
 
-## 🧪 Regulatory Backtesting & Basel III Certification
+## Regulatory Backtesting & Basel III Certification
 
 Model reliability is validated dynamically per asset and confidence level (`90%`, `95%`, `99%`) using the **Kupiec Proportion of Failures (POF) Likelihood Ratio (LR) Test** over the 3-year rolling out-of-sample backtest window:
 
@@ -121,7 +121,7 @@ Model reliability is validated dynamically per asset and confidence level (`90%`
 
 ---
 
-## 📂 Project Structure
+## Project Structure
 
 ```text
 .
@@ -155,7 +155,7 @@ Model reliability is validated dynamically per asset and confidence level (`90%`
 
 ---
 
-## 🚀 Quickstart & Local Setup
+## Quickstart & Local Setup
 
 ### 1. Prerequisites
 - Python 3.11+ (tested on 3.13)
@@ -190,12 +190,12 @@ python -m pytest tests/test_api.py -q
 
 ---
 
-## 📑 Key Project Documentation & Live Demo
-- 🌐 **Live Web App (Vercel PWA):** [https://autonomous-financial-risk-agent.vercel.app/](https://autonomous-financial-risk-agent.vercel.app/)
-- 📊 **Presentation Deck:** [Google Slides Executive Presentation Deck](https://docs.google.com/presentation/d/1JLO14plqRl_PLyQRQ3jDJH_cnPMkvysCP2mw9YrTG7Y/edit?usp=sharing)
+## Key Project Documentation & Live Demo
+- **Live Web App (Vercel PWA):** [https://autonomous-financial-risk-agent.vercel.app/](https://autonomous-financial-risk-agent.vercel.app/)
+- **Presentation Deck:** [Google Slides Executive Presentation Deck](https://docs.google.com/presentation/d/1JLO14plqRl_PLyQRQ3jDJH_cnPMkvysCP2mw9YrTG7Y/edit?usp=sharing)
 
 ---
 
-## 📜 License
+## License
 This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
 
