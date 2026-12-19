@@ -20,8 +20,9 @@ RUN python -m nltk.downloader -d /usr/local/share/nltk_data vader_lexicon
 # Create non-root user
 RUN useradd --create-home --shell /bin/bash appuser
 
-# Copy all application code
+# Copy all application code and ensure appuser owns /app and writable cache dir
 COPY --chown=appuser:appuser . .
+RUN mkdir -p /app/cache && chown -R appuser:appuser /app
 
 USER appuser
 

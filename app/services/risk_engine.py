@@ -117,7 +117,12 @@ class RiskEngineService:
                 return cached["data"].copy(), cached["source"]
 
         cache_dir = os.path.join(settings.BASE_DIR, "cache")
-        os.makedirs(cache_dir, exist_ok=True)
+        try:
+            os.makedirs(cache_dir, exist_ok=True)
+        except OSError:
+            import tempfile
+            cache_dir = os.path.join(tempfile.gettempdir(), "risk_engine_cache")
+            os.makedirs(cache_dir, exist_ok=True)
         cache_file = os.path.join(cache_dir, f"market_prices_{cache_key}.csv")
 
         try:
