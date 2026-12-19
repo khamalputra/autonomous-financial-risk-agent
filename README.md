@@ -7,7 +7,7 @@
 [![Basel III Certified](https://img.shields.io/badge/Basel_III-Green_Zone_Certified-success.svg)](#-regulatory-backtesting--basel-iii-certification)
 [![Deployment](https://img.shields.io/badge/Deployment-Vercel_%2B_Railway-purple.svg)](#-deployment--cloud-architecture)
 
-An enterprise-grade, autonomous Quantitative Risk Intelligence Terminal designed under the **CRISP-DM Standard v1.3**. The system combines **Filtered Historical Simulation (FHS)**, **Scale-Invariant LightGBM Volatility Forecasting** ($\ln(\text{vol}_{5d}/\text{vol}_{30d})$), **Asset-Class Empirical Percentile Caps** ($74.97\%$ Equities / $186.70\%$ Crypto), and real-time **VADER News Sentiment Analysis** to deliver backtested 1-Day $95\%$ Value-at-Risk (VaR) and Expected Shortfall (CVaR) across Mega-Cap Equities and Cryptocurrencies.
+An enterprise-grade, autonomous Quantitative Risk Intelligence Terminal designed under the **CRISP-DM Standard**. The system combines **Filtered Historical Simulation (FHS)**, **Scale-Invariant LightGBM Volatility Forecasting** (`ln(vol_5d / vol_30d)`), **Asset-Class Empirical Percentile Caps** (`74.97%` Equities / `186.70%` Crypto), and real-time **VADER News Sentiment Analysis** to deliver backtested 1-Day 95% Value-at-Risk (VaR) and Expected Shortfall (CVaR) across Mega-Cap Equities and Cryptocurrencies.
 
 ---
 
@@ -17,10 +17,10 @@ Modern financial market risk management requires the synthesis of non-linear ass
 
 ### Key Innovations & Benchmarks:
 1. **CRISP-DM Standardized Pipeline**: Fully audited 6-phase CRISP-DM methodology covering 1,400 trading days of historical diagnostics.
-2. **Scale-Invariant LightGBM Volatility Regressor (v1.3)**: Trained multi-asset on `AAPL`, `MSFT`, `BTC-USD`, and `ETH-USD` using $\ln(\text{target\_vol}_{5d}/\text{vol}_{30d})$ to eliminate tree extrapolation ceilings across equities and crypto.
+2. **Scale-Invariant LightGBM Volatility Regressor (v1.3)**: Trained multi-asset on `AAPL`, `MSFT`, `BTC-USD`, and `ETH-USD` using `ln(target_vol_5d / vol_30d)` to eliminate tree extrapolation ceilings across equities and crypto.
 3. **Asset-Class Empirical Percentile Capping**: Applies separate 99.5th percentile training caps (**74.97%** for Equities, **186.70%** for Crypto) to prevent extrapolation collapse during extreme market shocks.
-4. **Basel III Regulatory Backtesting**: Passes the **Kupiec Proportion of Failures (POF) Likelihood Ratio Test ($p = 0.8122 > 0.05$)**, firmly placing the engine in the **Basel III Green Zone**.
-5. **Zero Lookahead Bias Sentiment Integration**: Enforces a strict $t-1$ lag shift on NLTK VADER financial news sentiment to eliminate future information leakage.
+4. **Basel III Regulatory Backtesting**: Passes the **Kupiec Proportion of Failures (POF) Likelihood Ratio Test (`p > 0.05`)**, firmly placing the engine in the **Basel III Green Zone**.
+5. **Zero Lookahead Bias Sentiment Integration**: Enforces a strict `t-1` lag shift on NLTK VADER financial news sentiment to eliminate future information leakage.
 
 ---
 
@@ -68,7 +68,7 @@ The application utilizes a fully decoupled architecture for ultra-low latency in
 ## ⚙️ Mathematical & Quantitative Methodologies
 
 ### 1. Volatility Scaling & LightGBM Regressor
-Daily asset log-returns $r_t = \ln(P_t / P_{t-1})$ are used to compute rolling sample standard deviation volatility (annualized by $252$ trading days for equities and $365$ for crypto). LightGBM predicts conditional volatility using a 9-feature matrix, capped at the 99.5th percentile threshold:
+Daily asset log-returns `r_t = ln(P_t / P_{t-1})` are used to compute rolling sample standard deviation volatility (annualized by `252` trading days for equities and `365` for crypto). LightGBM predicts conditional volatility using a 9-feature matrix, capped at the 99.5th percentile threshold:
 
 ```math
 \hat{\sigma}_{t+1} = \min\left(\text{vol}_{30d} \cdot \exp(\text{LightGBM}(X_{t-1})),\; \text{Cap}_{\text{asset}}\right)
@@ -81,16 +81,16 @@ All 9 predictor features are shifted by 1 trading day (`shift(1)`) to enforce ze
 
 | Feature / Target | Role | Formula / Definition | Guardrail / Range | Business Meaning |
 | :--- | :--- | :--- | :--- | :--- |
-| `return_lag1` | Predictor | $r_{t-1} = \ln(P_{t-1}/P_{t-2})$ | `dropna()` per ticker | Latest daily return shock |
-| `vol_7d` | Predictor | $\text{std}(r, 7\text{d}) \cdot \sqrt{D}$ | $D=252$ (Eq) / $365$ (Cryp) | Short-term weekly volatility |
-| `vol_14d` | Predictor | $\text{std}(r, 14\text{d}) \cdot \sqrt{D}$ | $D=252$ (Eq) / $365$ (Cryp) | Medium-term 2-week volatility |
-| `vol_30d` | Predictor | $\text{std}(r, 30\text{d}) \cdot \sqrt{D}$ | Filter $> 10^{-6}$ | Monthly baseline & ratio denominator |
+| `return_lag1` | Predictor | `ln(P_{t-1} / P_{t-2})` | `dropna()` per ticker | Latest daily return shock |
+| `vol_7d` | Predictor | `std(r, 7d) * sqrt(D)` | `D=252` (Eq) / `365` (Cryp) | Short-term weekly volatility |
+| `vol_14d` | Predictor | `std(r, 14d) * sqrt(D)` | `D=252` (Eq) / `365` (Cryp) | Medium-term 2-week volatility |
+| `vol_30d` | Predictor | `std(r, 30d) * sqrt(D)` | Filter `> 1e-6` | Monthly baseline & ratio denominator |
 | `rsi_14` | Predictor | RSI-14 on log-returns | `[0, 100]` | Return momentum strength |
-| `macd` | Predictor | $\text{EMA}_{12}(r) - \text{EMA}_{26}(r)$ | Continuous | Short vs long momentum trend shift |
+| `macd` | Predictor | `EMA12(r) - EMA26(r)` | Continuous | Short vs long momentum trend shift |
 | `real_sent_compound` | Predictor | VADER compound / return-shock proxy | `[-1.0, +1.0]` | Net positive/negative news sentiment |
-| `real_neg_ratio` | Predictor | Negative news ratio / $\mathbb{I}(r_{t-1} < -1\%)$ | `[0, 1]` | Negative sentiment regime intensity |
-| `real_sent_vol_inter` | Predictor | `real_neg_ratio * vol_7d` | `>= 0` | Compounding shock: bad news $\times$ high vol |
-| `log_vol_ratio` | Target | $\ln(\text{target\_vol}_{5d} / \text{vol}_{30d})$ | Clip `[-2.5, 2.5]` train / `[-3, 3]` infer | Scale-invariant 5-day risk expansion |
+| `real_neg_ratio` | Predictor | Negative news ratio / `I(r_{t-1} < -1%)` | `[0, 1]` | Negative sentiment regime intensity |
+| `real_sent_vol_inter` | Predictor | `real_neg_ratio * vol_7d` | `>= 0` | Compounding shock: bad news x high vol |
+| `log_vol_ratio` | Target | `ln(target_vol_5d / vol_30d)` | Clip `[-2.5, 2.5]` train / `[-3, 3]` infer | Scale-invariant 5-day risk expansion |
 
 ### 3. Filtered Historical Simulation (FHS) VaR & Expected Shortfall (CVaR)
 
@@ -112,9 +112,9 @@ Model reliability is validated using the **Kupiec Likelihood Ratio (LR) Test** o
 \text{LR}_{\text{POF}} = -2 \ln \left[ \frac{(1-\alpha)^{N-x} \cdot \alpha^x}{(1-p)^{N-x} \cdot p^x} \right] \sim \chi^2(1)
 ```
 
-- **Expected Violations at 95% Confidence**: $5\%$ ($10.25$ breaches per $205$ days).
-- **Actual Violations**: $11$ breaches ($4.71\%$).
-- **Test Result**: $\text{LR Stat} = 0.056, p = 0.8122 > 0.05$.
+- **Expected Violations at 95% Confidence**: `5%` (`10.25` breaches per `205` days).
+- **Actual Violations**: `11` breaches (`4.71%`).
+- **Test Result**: `LR Stat = 0.056`, `p = 0.8122 > 0.05`.
 - **Regulatory Assessment**: **PASSED (Basel III Green Zone Certified)** — Zero capital multiplier penalties applied.
 
 ---
