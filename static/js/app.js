@@ -343,23 +343,24 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const tblViolationTagMobile = document.getElementById('tblViolationTagMobile');
-        if (tblViolationTag) {
-            if (data.kupiec_p_value > 0.05) {
-                tblViolationTag.textContent = "LULUS";
-                tblViolationTag.className = "table-tag pass";
-                if (tblViolationTagMobile) {
-                    tblViolationTagMobile.textContent = "LULUS";
-                    tblViolationTagMobile.className = "table-tag pass";
-                }
-            } else {
-                tblViolationTag.textContent = "GAGAL";
-                tblViolationTag.className = "table-tag danger";
-                if (tblViolationTagMobile) {
-                    tblViolationTagMobile.textContent = "GAGAL";
-                    tblViolationTagMobile.className = "table-tag danger";
-                }
-            }
-        }
+        const applyAuditTag = (el, text, cls) => {
+            if (!el) return;
+            el.textContent = text;
+            el.className = `table-tag ${cls}`;
+        };
+
+        const violStatus = zone === 'GREEN'
+            ? { text: 'LULUS', cls: 'pass' }
+            : (zone === 'YELLOW' ? { text: 'PERINGATAN', cls: 'info' } : { text: 'GAGAL', cls: 'danger' });
+        applyAuditTag(tblViolationTag, violStatus.text, violStatus.cls);
+        applyAuditTag(tblViolationTagMobile, violStatus.text, violStatus.cls);
+
+        const lrVal = data.kupiec_pof_stat || 0;
+        const lrStatus = lrVal < 3.841
+            ? { text: 'LULUS', cls: 'pass' }
+            : (lrVal < 6.635 ? { text: 'PERINGATAN', cls: 'info' } : { text: 'GAGAL', cls: 'danger' });
+        applyAuditTag(document.getElementById('tblLrPofTag'), lrStatus.text, lrStatus.cls);
+        applyAuditTag(document.getElementById('tblLrPofTagMobile'), lrStatus.text, lrStatus.cls);
     }
 
     function updateComplianceView(data) {
@@ -1170,7 +1171,7 @@ document.addEventListener('DOMContentLoaded', () => {
             title = 'Grafik Backtest VaR (FHS)';
             bodyText = `Garis biru adalah return harian aktual ${ticker}, garis merah adalah batas kerugian maksimum harian (VaR ${confPct}%), dan titik merah adalah pelanggaran (breach) saat kerugian hari itu menembus batas merah.`;
             insight = `Pada confidence level ${confPct}%, titik merah wajar muncul sekitar ${tailPct}% dari total hari pengamatan. Jika titik merah terlalu sering muncul, model dianggap kurang akurat.`;
-            iconClass = 'fa-shield-cat';
+            iconClass = 'fa-shield-halved';
             borderClass = 'alert-border';
             iconColorClass = 'text-danger';
         } else {

@@ -172,7 +172,7 @@
                         </div>
                         <div class="spec-row">
                             <span class="spec-label">Batas EVT Cap</span>
-                            <span class="spec-value mono" id="specEvtCap">69.26%</span>
+                            <span class="spec-value mono" id="specEvtCap">--</span>
                         </div>
                         <div class="spec-row">
                             <span class="spec-label">Standar Backtest</span>
@@ -301,7 +301,7 @@
                             </div>
                             <div class="tab-switcher">
                                 <button class="tab-btn active" id="tabForecast"><i class="fa-solid fa-wave-square"></i> <span>Volatility</span></button>
-                                <button class="tab-btn" id="tabVaR"><i class="fa-solid fa-shield-cat"></i> <span>Backtest VaR</span></button>
+                                <button class="tab-btn" id="tabVaR"><i class="fa-solid fa-shield-halved"></i> <span>Backtest VaR</span></button>
                                 <button class="tab-btn" id="tabReturns"><i class="fa-solid fa-chart-simple"></i> <span>Returns</span></button>
                             </div>
                         </div>
@@ -353,15 +353,15 @@
                                              </td>
                                              <td class="mono" id="tblLrPof">--</td>
                                              <td class="mono">&lt; 3.841 (&chi;&sup2;, df=1)</td>
-                                             <td><span class="table-tag pass">LULUS</span></td>
+                                             <td><span class="table-tag pass" id="tblLrPofTag">LULUS</span></td>
                                          </tr>
                                          <tr>
                                              <td>
-                                                 <strong>Skor Patton QLIKE Loss</strong>
-                                                 <div class="text-muted" style="font-size: var(--font-size-xs); margin-top: 2px;">Tingkat error prediksi volatility (makin kecil makin akurat)</div>
+                                                 <strong>Skor Error Model (RMSE Out-of-Sample)</strong>
+                                                 <div class="text-muted" style="font-size: var(--font-size-xs); margin-top: 2px;">Tingkat error prediksi volatility v1.3 (makin kecil makin akurat)</div>
                                              </td>
-                                             <td class="mono">0.5725</td>
-                                             <td class="mono">Terminimasi</td>
+                                             <td class="mono">0.2572</td>
+                                             <td class="mono">Terminimasi (v1.3)</td>
                                              <td><span class="table-tag info">OPTIMAL</span></td>
                                          </tr>
                                          <tr>
@@ -369,7 +369,7 @@
                                                  <strong>EVT Extreme Volatility Cap</strong>
                                                  <div class="text-muted" style="font-size: var(--font-size-xs); margin-top: 2px;">Batas pengaman atas prediksi saat pasar ekstrem</div>
                                              </td>
-                                             <td class="mono" id="tblEvtCap">69.26%</td>
+                                             <td class="mono" id="tblEvtCap">--</td>
                                              <td class="mono">Persentil ke-99.5</td>
                                              <td><span class="table-tag pass">AKTIF</span></td>
                                          </tr>
@@ -420,7 +420,7 @@
                                         <div class="card-header-row">
                                             <span class="card-item-title">Statistik Kupiec POF LR</span>
                                             <div class="card-header-badges">
-                                                <span class="table-tag pass">LULUS</span>
+                                                <span class="table-tag pass" id="tblLrPofTagMobile">LULUS</span>
                                             </div>
                                         </div>
                                         <div class="card-sub-info">
@@ -450,15 +450,15 @@
                                 <div class="mobile-data-card">
                                     <div class="card-main-info">
                                         <div class="card-header-row">
-                                            <span class="card-item-title">Skor Patton QLIKE Loss</span>
+                                            <span class="card-item-title">Skor Error Model (RMSE Out-of-Sample)</span>
                                             <div class="card-header-badges">
                                                 <span class="table-tag info">OPTIMAL</span>
                                             </div>
                                         </div>
                                         <div class="card-sub-info">
-                                            <span>SKOR: <strong>0.5725</strong></span>
+                                            <span>RMSE: <strong>0.2572</strong></span>
                                             <span class="info-sep">|</span>
-                                            <span>Terminimasi</span>
+                                            <span>Terminimasi (v1.3)</span>
                                         </div>
                                     </div>
                                     <button class="expand-rincian-btn" onclick="toggleCardDetail(this)">
@@ -469,15 +469,15 @@
                                         <div class="detail-grid-2col">
                                             <div class="detail-pair">
                                                 <span class="dp-label">Parameter Metrik:</span>
-                                                <span class="dp-value">Skor Patton QLIKE Loss</span>
+                                                <span class="dp-value">RMSE Out-of-Sample (v1.3)</span>
                                             </div>
                                             <div class="detail-pair">
                                                 <span class="dp-label">Ambang Batas:</span>
-                                                <span class="dp-value mono">Terminimasi</span>
+                                                <span class="dp-value mono">Terminimasi (v1.3)</span>
                                             </div>
                                             <div class="detail-pair" style="grid-column: 1 / -1;">
                                                 <span class="dp-label">Standar Audit:</span>
-                                                <span class="dp-value">Fungsi loss volatility out-of-sample (Patton 2011)</span>
+                                                <span class="dp-value">Evaluasi out-of-sample model scale-invariant v1.3</span>
                                             </div>
                                         </div>
                                     </div>
@@ -864,7 +864,7 @@
 
                             <div class="glossary-card alert-border">
                                 <div class="glossary-header">
-                                    <div class="glossary-icon text-danger"><i class="fa-solid fa-shield-cat"></i></div>
+                                    <div class="glossary-icon text-danger"><i class="fa-solid fa-shield-halved"></i></div>
                                     <strong>2. Value-at-Risk (VaR 95%)</strong>
                                 </div>
                                 <p><strong>Apa artinya?</strong><br>Estimasi batas maksimum kerugian dolar yang mungkin dialami portfolio Anda esok hari dalam kondisi pasar normal dengan tingkat keyakinan 95%.<br><br><strong>Analogi:</strong><br>Jika VaR 95% Anda adalah $20,000, artinya terdapat jaminan 95 dari 100 hari bahwa kerugian harian Anda tidak akan melebihi $20,000.</p>
@@ -983,6 +983,6 @@
     </div>
 
     <!-- Application JavaScript -->
-    <script src="/static/js/app.js?v=2.9.7"></script>
+    <script src="/static/js/app.js?v=2.9.8"></script>
 </body>
 </html>
