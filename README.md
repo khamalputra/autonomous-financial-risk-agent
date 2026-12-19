@@ -188,8 +188,9 @@ python -m pytest tests/test_api.py -q
 
 ---
 
-## 📑 Key Project Documentation
-- 📊 [Google Slides Executive Presentation Deck](https://docs.google.com/presentation/d/1JLO14plqRl_PLyQRQ3jDJH_cnPMkvysCP2mw9YrTG7Y/edit?usp=sharing)
+## 📑 Key Project Documentation & Live Demo
+- 🌐 **Live Web App (Vercel PWA):** [https://autonomous-financial-risk-agent.vercel.app/](https://autonomous-financial-risk-agent.vercel.app/)
+- 📊 **Presentation Deck:** [Google Slides Executive Presentation Deck](https://docs.google.com/presentation/d/1JLO14plqRl_PLyQRQ3jDJH_cnPMkvysCP2mw9YrTG7Y/edit?usp=sharing)
 
 ---
 
