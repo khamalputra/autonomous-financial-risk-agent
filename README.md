@@ -189,7 +189,7 @@ python -m pytest tests/test_api.py -q
 ---
 
 ## 📑 Key Project Documentation
-- 📊 [Google Slides Executive Presentation Deck](https://docs.google.com/presentation/d/1s-9V5qij_b4c32wSIoLsCBXZLi_TyKGbWp_tV5MsFJA/edit?usp=sharing)
+- 📊 [Google Slides Executive Presentation Deck](https://docs.google.com/presentation/d/1JLO14plqRl_PLyQRQ3jDJH_cnPMkvysCP2mw9YrTG7Y/edit?usp=sharing)
 
 ---
 
