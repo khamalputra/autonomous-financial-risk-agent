@@ -13,11 +13,11 @@ An enterprise-grade, autonomous Quantitative Risk Intelligence Terminal designed
 
 ## 📌 Executive Summary & Core Value Proposition
 
-Modern financial market risk management requires the synthesis of non-linear asset price dynamics and real-time qualitative sentiment. Traditional parametric GARCH models and unadjusted historical simulations underperform during extreme market shocks, leading to capital under-allocation and regulatory penalties.
+Modern financial market risk management requires the synthesis of non-linear asset price dynamics and real-time qualitative sentiment. Traditional parametric volatility models and unadjusted historical simulations underperform during extreme market shocks, leading to capital under-allocation and regulatory penalties.
 
 ### Key Innovations & Benchmarks:
-1. **CRISP-DM Standardized Pipeline**: Fully audited 6-phase CRISP-DM methodology covering 1,400 trading days of historical diagnostics.
-2. **Scale-Invariant LightGBM Volatility Regressor (v1.3)**: Trained multi-asset on `AAPL`, `MSFT`, `BTC-USD`, and `ETH-USD` using `ln(target_vol_5d / vol_30d)` to eliminate tree extrapolation ceilings across equities and crypto.
+1. **CRISP-DM Standardized Pipeline**: Fully audited 6-phase CRISP-DM methodology covering 5 years of historical diagnostics (with 3-year rolling out-of-sample inference & backtesting).
+2. **Scale-Invariant LightGBM Volatility Regressor**: Trained multi-asset on `AAPL`, `MSFT`, `BTC-USD`, and `ETH-USD` using `ln(target_vol_5d / vol_30d)` to eliminate tree extrapolation ceilings across equities and crypto.
 3. **Asset-Class Empirical Percentile Capping**: Applies separate 99.5th percentile training caps (**74.97%** for Equities, **186.70%** for Crypto) to prevent extrapolation collapse during extreme market shocks.
 4. **Basel III Regulatory Backtesting**: Passes the **Kupiec Proportion of Failures (POF) Likelihood Ratio Test (`p > 0.05`)**, firmly placing the engine in the **Basel III Green Zone**.
 5. **Zero Lookahead Bias Sentiment Integration**: Enforces a strict `t-1` lag shift on NLTK VADER financial news sentiment to eliminate future information leakage.
@@ -41,7 +41,7 @@ The model is trained chronologically (`80/20` per asset: **4,814 train rows / 1,
 
 ## 🏗️ System Architecture & Cloud Deployment Topology
 
-The application utilizes a fully decoupled architecture for ultra-low latency inference (sub-42ms API response times):
+The application utilizes a fully decoupled architecture with clean History API routes (`/`, `/compliance`, `/model-specs`, `/guide`) for fast inference and executive reporting:
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────┐
@@ -106,16 +106,18 @@ All 9 predictor features are shifted by 1 trading day (`shift(1)`) to enforce ze
 
 ## 🧪 Regulatory Backtesting & Basel III Certification
 
-Model reliability is validated using the **Kupiec Likelihood Ratio (LR) Test** over out-of-sample backtest periods:
+Model reliability is validated dynamically per asset and confidence level (`90%`, `95%`, `99%`) using the **Kupiec Proportion of Failures (POF) Likelihood Ratio (LR) Test** over the 3-year rolling out-of-sample backtest window:
 
 ```math
 \text{LR}_{\text{POF}} = -2 \ln \left[ \frac{(1-\alpha)^{N-x} \cdot \alpha^x}{(1-p)^{N-x} \cdot p^x} \right] \sim \chi^2(1)
 ```
 
-- **Expected Violations at 95% Confidence**: `5%` (`10.25` breaches per `205` days).
-- **Actual Violations**: `11` breaches (`4.71%`).
-- **Test Result**: `LR Stat = 0.056`, `p = 0.8122 > 0.05`.
-- **Regulatory Assessment**: **PASSED (Basel III Green Zone Certified)** — Zero capital multiplier penalties applied.
+- **Multi-Quantile Compliance Matrix**: Evaluates `90%`, `95%`, and `99%` VaR confidence levels simultaneously (`expected violation rate` vs `observed violation rate`).
+- **Basel III Traffic Light Classification**:
+  - **Green Zone (`p > 0.05` | `LR < 3.841`)**: Passed, model calibrated accurately.
+  - **Yellow Zone (`0.01 < p <= 0.05` | `3.841 <= LR < 6.635`)**: Warning, elevated breach frequency.
+  - **Red Zone (`p <= 0.01` | `LR >= 6.635`)**: Failed, model requires recalibration.
+- **Dynamic PDF Certification**: In-memory ReportLab PDF audits reflect actual `basel_zone`, `kupiec_p_value`, `kupiec_pof_stat`, and `data_source` status in real time.
 
 ---
 
