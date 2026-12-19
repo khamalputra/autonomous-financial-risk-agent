@@ -26,14 +26,16 @@ Modern financial market risk management requires the synthesis of non-linear ass
 
 ## 📊 Portfolio Benchmarks & Statistical Diagnostics
 
-The model is validated across a 4-asset multi-asset portfolio ($1,000,000 nominal capital):
+The model is trained chronologically (`80/20` per asset: **4,814 train rows / 1,206 test rows**) across a 4-asset multi-asset portfolio using 5 years of historical data (`2021-12-18` to `2026-12-18`):
 
-| Asset | Archetype | Evaluated Days | Ann. Volatility | Kurtosis | Basel III Status | Kupiec $p$-value |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **AAPL** | Mega-Cap Tech Equity | 1,400 | 24.81% | 4.82 (Leptokurtic) | **Green Zone** | **0.8122** |
-| **MSFT** | Tech Growth Equity | 1,400 | 26.15% | 5.12 (Leptokurtic) | **Green Zone** | **0.7845** |
-| **BTC-USD** | Macro Crypto Benchmark | 1,400 | 54.30% | 8.95 (Heavy Tail) | **Green Zone** | **0.7512** |
-| **ETH-USD** | High-Beta Crypto Asset | 1,400 | 62.45% | 12.40 (Extreme Tail) | **Green Zone** | **0.7320** |
+| Asset | Archetype | Trading Days | Ann. Volatility | Excess Kurtosis | EVT Cap (99.5%) | OOS RMSE | OOS MAE |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **AAPL** | Mega-Cap Tech Equity | 252 | 27.87% | 5.82 (Fat-Tail) | 74.97% | 0.1297 | 0.0983 |
+| **MSFT** | Tech Growth Equity | 252 | 28.56% | 5.77 (Fat-Tail) | 74.97% | 0.2014 | 0.1421 |
+| **BTC-USD** | Macro Crypto Benchmark | 365 | 51.28% | 4.99 (Fat-Tail) | 186.70% | 0.2754 | 0.1703 |
+| **ETH-USD** | High-Beta Crypto Asset | 365 | 68.34% | 4.19 (Fat-Tail) | 186.70% | 0.3278 | 0.2296 |
+
+- **Overall Out-of-Sample Model Performance:** `RMSE = 0.2572` | `MAE = 0.1677` (source: `models/model_metadata_v1.3.json`).
 
 ---
 
@@ -51,12 +53,13 @@ The application utilizes a fully decoupled architecture for ultra-low latency in
                                    │
 ┌──────────────────────────────────▼─────────────────────────────────────┐
 │                        BACKEND API LAYER (Railway)                     │
-│  Python 3.11 • FastAPI • Uvicorn ASGI • Async Engine • Pydantic Schema │
+│  Python 3.13 • FastAPI • Uvicorn • Threadpool + TTL Cache (300s)       │
 ├──────────────────────────────────┬─────────────────────────────────────┤
-│  ├── [ Risk Engine ]             │ LightGBM Regressor + FHS Engine     │
-│  ├── [ EVT Capping Guardrail ]   │ Equity 74.97% / Crypto 186.70%      │
-│  ├── [ NLP Sentiment Stream ]    │ VADER RSS News Feed (t-1 Shift)     │
-│  └── [ PDF Audit Exporter ]      │ ReportLab Engine -> In-Memory PDF   │
+│  ├── [ Risk Engine ]             │ Scale-Invariant LightGBM + FHS      │
+│  ├── [ EVT & Spot Guardrails ]   │ Eq 74.97% / Cryp 186.70% / 100% Cap │
+│  ├── [ NLP Sentiment Stream ]    │ VADER News Feed (Strict t-1 Shift)  │
+│  ├── [ Security & Governance ]   │ Explicit CORS + Pydantic Allowlist  │
+│  └── [ PDF Audit Exporter ]      │ Dynamic ReportLab In-Memory PDF     │
 └──────────────────────────────────┴─────────────────────────────────────┘
 ```
 
@@ -73,10 +76,21 @@ Daily asset log-returns $r_t = \ln(P_t / P_{t-1})$ are used to compute rolling s
 
 *Where **Cap** = `0.7497` (**74.97%**) for Equities and `1.8670` (**186.70%**) for Crypto.*
 
-### 2. 9-Feature Predictor Matrix
-- **Return & Volatility Proxies**: `return_lag1`, `vol_7d`, `vol_14d`, `vol_30d`
-- **Return-Based Momentum Indicators**: `rsi_14`, `macd` (computed on log-returns)
-- **Alternative Sentiment Signals**: `real_sent_compound`, `real_neg_ratio`, `real_sent_vol_inter`
+### 2. Data Dictionary (9 Predictor Features & Target)
+All 9 predictor features are shifted by 1 trading day (`shift(1)`) to enforce zero lookahead bias:
+
+| Feature / Target | Role | Formula / Definition | Guardrail / Range | Business Meaning |
+| :--- | :--- | :--- | :--- | :--- |
+| `return_lag1` | Predictor | $r_{t-1} = \ln(P_{t-1}/P_{t-2})$ | `dropna()` per ticker | Latest daily return shock |
+| `vol_7d` | Predictor | $\text{std}(r, 7\text{d}) \cdot \sqrt{D}$ | $D=252$ (Eq) / $365$ (Cryp) | Short-term weekly volatility |
+| `vol_14d` | Predictor | $\text{std}(r, 14\text{d}) \cdot \sqrt{D}$ | $D=252$ (Eq) / $365$ (Cryp) | Medium-term 2-week volatility |
+| `vol_30d` | Predictor | $\text{std}(r, 30\text{d}) \cdot \sqrt{D}$ | Filter $> 10^{-6}$ | Monthly baseline & ratio denominator |
+| `rsi_14` | Predictor | RSI-14 on log-returns | `[0, 100]` | Return momentum strength |
+| `macd` | Predictor | $\text{EMA}_{12}(r) - \text{EMA}_{26}(r)$ | Continuous | Short vs long momentum trend shift |
+| `real_sent_compound` | Predictor | VADER compound / return-shock proxy | `[-1.0, +1.0]` | Net positive/negative news sentiment |
+| `real_neg_ratio` | Predictor | Negative news ratio / $\mathbb{I}(r_{t-1} < -1\%)$ | `[0, 1]` | Negative sentiment regime intensity |
+| `real_sent_vol_inter` | Predictor | `real_neg_ratio * vol_7d` | `>= 0` | Compounding shock: bad news $\times$ high vol |
+| `log_vol_ratio` | Target | $\ln(\text{target\_vol}_{5d} / \text{vol}_{30d})$ | Clip `[-2.5, 2.5]` train / `[-3, 3]` infer | Scale-invariant 5-day risk expansion |
 
 ### 3. Filtered Historical Simulation (FHS) VaR & Expected Shortfall (CVaR)
 
@@ -117,19 +131,23 @@ Model reliability is validated using the **Kupiec Likelihood Ratio (LR) Test** o
 ├── models/                             # Serialized Machine Learning Artifacts
 │   ├── model_metadata_v1.3.json        # LightGBM Hyperparameters & Per-Asset Caps
 │   └── volatility_lightgbm_v1.3.pkl    # Trained Scale-Invariant LightGBM Model
-├── notebooks/                          # CRISP-DM Exploration Notebooks & Analysis
+├── notebooks/                          # CRISP-DM Exploration Notebook & Plots
+│   ├── 01_CRISP_DM_Market_Risk_Volatility_Modeling.ipynb
 │   └── plots/                          # Authoritative Visualizations & Charts
-├── reports/                            # Target Output Directory for Exported PDF Audits
 ├── static/                             # SPA Frontend Web Assets (CSS, JS, PWA Icons)
-│   ├── css/style.css                   # Glassmorphic Responsive Stylesheet
-│   ├── js/app.js                       # Web App Frontend Logic & Chart.js Integrations
-│   └── sw.js                           # Network-First PWA Service Worker (Auto-Update)
-├── tests/                              # Automated Test Suite & API Validation
-├── index.html                          # Single Page Application Frontend Entry Point
+│   ├── css/style.css                   # Responsive Glassmorphic Stylesheet
+│   ├── js/app.js                       # Frontend Logic, Chart.js & Interactive Help
+│   └── sw.js                           # Network-First PWA Service Worker
+├── tests/                              # Automated Mocked Test Suite
+│   └── test_api.py                     # API, CORS, PDF Content & Fallback Tests
+├── Dockerfile                          # Non-Root Production Container (Python 3.13)
+├── index.html                          # PWA Entry Point + Interactive 6-Concept Glossary
 ├── main.py                             # FastAPI Application Launcher & Entry Point
-├── Procfile                            # Production Deployment Process Spec (Railway/Heroku)
+├── Procfile                            # Production Deployment Process Spec (Railway)
+├── retrain_v1.3.py                     # Multi-Asset Scale-Invariant Training Script
+├── requirements.txt                    # Production Python Dependencies
+├── requirements-dev.txt                # Dev/Test Dependencies (pytest, httpx, pypdf)
 ├── vercel.json                         # Vercel Production Routing & CDN Configuration
-├── requirements.txt                    # Python Package Dependencies
 └── README.md                           # Institutional Project Documentation
 ```
 
@@ -158,11 +176,15 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 3. Running the Server
+### 3. Running the Server & Tests
 ```bash
+# Start FastAPI server (http://localhost:8000 | Docs: http://localhost:8000/docs)
 python main.py
+
+# Run automated test suite (12 mocked unit & integration tests)
+pip install -r requirements-dev.txt
+python -m pytest tests/test_api.py -q
 ```
-*Access the Web Application UI at `http://localhost:8000` and Interactive OpenAPI Docs at `http://localhost:8000/docs`.*
 
 ---
 
